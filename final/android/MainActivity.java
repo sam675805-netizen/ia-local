@@ -53,13 +53,16 @@ public class MainActivity extends Activity {
     static final String TAG = "MCHermes";
     /** Hermes lee el modelo y el endpoint de config.yaml; el servidor del modelo
      *  corre en el propio teléfono y el invitado lo ve en 10.0.2.2 (red de QEMU). */
-    static final String CONFIG_MODELO =
-        "{\"settings\":{"
-      + "\"model.provider\":\"custom\","
-      + "\"model.base_url\":\"http://10.0.2.2:8765/v1\","
-      + "\"model.default\":\"local\","
-      + "\"model.api_key\":\"local\","
-      + "\"model.context_length\":\"65536\"}}";
+    /** Configuracion del agente. La ventana NO va escrita aqui: se toma de
+     *  ctxElegido(), el mismo numero con el que arranca el servidor. */
+    private String configModelo() {
+        return "{\"settings\":{"
+             + "\"model.provider\":\"custom\","
+             + "\"model.base_url\":\"http://10.0.2.2:8765/v1\","
+             + "\"model.default\":\"local\","
+             + "\"model.api_key\":\"local\","
+             + "\"model.context_length\":\"" + ctxElegido() + "\"}}";
+    }
     static final int PUERTO_MODELO = 8765;
     static final int PUERTO_CONTROL = 17080;
     static final int PUERTO_AGENTE = 18642;
@@ -328,7 +331,8 @@ public class MainActivity extends Activity {
             log("API de control arriba en 127.0.0.1:" + PUERTO_CONTROL);
 
             paso("Conectando Hermes con el modelo…");
-            log("config: " + control("POST", "/agent/config", CONFIG_MODELO));
+            String config = configModelo();
+            log("config: " + control("POST", "/agent/config", config));
 
             paso("Arrancando Hermes…");
             log("respuesta de /agent/start: " + control("POST", "/agent/start", "{}"));
@@ -717,6 +721,23 @@ public class MainActivity extends Activity {
      *  (3,5 GiB con q8_0), imposible aquí. Se elige la ventana más grande que
      *  quepa dejando aire para el invitado, que ya se lleva 1,5 GB.
      */
+    /** La ventana de contexto, decidida UNA vez y usada en los dos lados: en el
+     *  servidor del modelo (--ctx-size) y en lo que se le declara al agente
+     *  (model.context_length). Si fueran dos numeros distintos, el agente cree
+     *  tener mas de lo que hay y el primer mensaje revienta. */
+    private int ctxElegido() {
+        if (ctxCache > 0) return ctxCache;
+        long peso = M_1_7.bytes;
+        File m = archivoModelo();
+        if (m != null) peso = m.length();
+        ctxCache = ventanaSegunRam(peso);
+        log("ventana de contexto elegida: " + ctxCache + " tokens (servidor y agente, el mismo numero)");
+        return ctxCache;
+    }
+
+    private int ctxCache = 0;
+    private boolean kvQ4 = false;
+
     private int ventanaSegunRam(long pesoBytes) {
         long libreMb = 0;
         try {
@@ -728,29 +749,39 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             log("no pude leer la memoria libre: " + e);
         }
-        // KV q8_0 = 60 KiB por token. Por defecto 4.096: es la ventana con la que
-        // el conjunto arranca seguro en un telefono de 8 GB. Solo se sube si sobra
-        // memoria de verdad despues de cargar los pesos y dejar ~900 MB de aire.
+        // Coste del cache: ~60 KiB por token con q8_0 y ~30 KiB con q4_0. A partir
+        // de 32.768 tokens se usa q4_0 para que quepa; por debajo, q8_0.
+        // Se elige la ventana MAS GRANDE que quepa dejando 900 MB de aire, de la
+        // escalera {65536, 32768, 16384, 8192, 4096}. 65.536 es el minimo que
+        // exige Hermes, asi que solo por debajo de eso el agente va a protestar.
         long pesoMb = pesoBytes / (1024L * 1024L);
         long paraKv = libreMb - pesoMb - 900;
-        int ctx;
-        if (paraKv > 4500) ctx = 16384;
-        else if (paraKv > 2500) ctx = 8192;
-        else ctx = 4096;
-        log("memoria libre: " + libreMb + " MB, modelo: " + pesoMb + " MB -> ventana " + ctx
-                + " (KV q8_0 ~" + (ctx * 60L / 1024L) + " MB)");
+        int[] escalera = {65536, 32768, 16384, 8192, 4096};
+        int ctx = 4096;
+        for (int i = 0; i < escalera.length; i++) {
+            long kvMb = escalera[i] * (escalera[i] >= 32768 ? 30L : 60L) / 1024L;
+            if (paraKv >= kvMb) { ctx = escalera[i]; break; }
+        }
+        kvQ4 = ctx >= 32768;
+        log("memoria libre: " + libreMb + " MB, modelo: " + pesoMb + " MB, para cache: " + paraKv
+                + " MB -> ventana " + ctx + " (KV " + (kvQ4 ? "q4_0" : "q8_0") + ")");
+        if (ctx < 65536) {
+            log("AVISO: Hermes exige 64000 tokens de ventana como minimo; con " + ctx
+                    + " va a rechazar el modelo. Hace falta mas memoria libre.");
+        }
         return ctx;
     }
 
     private void lanzarModelo(File mod) {
         try {
             File bin = new File(getApplicationInfo().nativeLibraryDir, "libllama-server.so");
-            int ctx = ventanaSegunRam(mod.length());
+            int ctx = ctxElegido();
             ProcessBuilder pb = new ProcessBuilder(bin.getAbsolutePath(),
                     "--model", mod.getAbsolutePath(),
                     "--host", "127.0.0.1", "--port", String.valueOf(PUERTO_MODELO),
                     "--ctx-size", String.valueOf(ctx),
-                    "--cache-type-k", "q8_0", "--cache-type-v", "q8_0",
+                    "--cache-type-k", kvQ4 ? "q4_0" : "q8_0",
+                    "--cache-type-v", kvQ4 ? "q4_0" : "q8_0",
                     "--context-shift",
                     "--threads", "4", "--jinja");
             log("ventana real del modelo: " + ctx + " tokens (KV q8_0, con corrimiento de contexto)");
