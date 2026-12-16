@@ -56,12 +56,14 @@ public class MainActivity extends Activity {
 
     /** Un modelo que la app sabe usar. */
     static class Modelo {
-        final String id, nombre, url, sha256;
+        final String id, nombre, url, sha256, nota;
         final long bytes;
         final boolean incluido;
-        Modelo(String id, String nombre, String url, String sha256, long bytes, boolean incluido) {
+        Modelo(String id, String nombre, String url, String sha256, long bytes,
+               boolean incluido, String nota) {
             this.id = id; this.nombre = nombre; this.url = url;
             this.sha256 = sha256; this.bytes = bytes; this.incluido = incluido;
+            this.nota = nota;
         }
         String peso() { return String.format("%.2f GB", bytes / 1e9); }
     }
@@ -69,15 +71,22 @@ public class MainActivity extends Activity {
     static final Modelo M_1_7 = new Modelo(
             "qwen3-1.7b", "Qwen3 1.7B",
             "", "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
-            1107409472L, true);
+            1107409472L, true, "va cómodo en este teléfono");
+
+    static final Modelo M_3 = new Modelo(
+            "qwen2.5-3b", "Qwen2.5 3B",
+            "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
+            "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+            2104932768L, false, "va lento, pero usable");
 
     static final Modelo M_4 = new Modelo(
             "qwen3-4b", "Qwen3 4B",
             "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf",
             "f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a",
-            2497281312L, false);
+            2497281312L, false,
+            "va al límite: puede cerrarse por falta de memoria en un teléfono de 8 GB");
 
-    static final Modelo[] MODELOS = {M_1_7, M_4};
+    static final Modelo[] MODELOS = {M_1_7, M_3, M_4};
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView estado;
@@ -159,7 +168,7 @@ public class MainActivity extends Activity {
             Modelo m = MODELOS[i];
             File f = archivoDe(m);
             String donde = m.incluido ? "viene dentro de la app" : (f.isFile() ? "ya descargado" : "se descarga al elegirlo");
-            nombres[i] = m.nombre + " · " + m.peso() + " · " + donde;
+            nombres[i] = m.nombre + " · " + m.peso() + " · " + donde + " — " + m.nota;
         }
         new AlertDialog.Builder(this)
             .setTitle("Modelo")
@@ -173,8 +182,9 @@ public class MainActivity extends Activity {
                 }
             })
             .setNegativeButton("Cancelar", null)
-            .setMessage("Este teléfono tiene 8 GB de memoria: aguanta hasta 4B. "
-                      + "7B u 8B no caben.")
+            .setMessage("Este teléfono tiene 8 GB de memoria. Lo medido hasta ahora: "
+                      + "1.7B va cómodo, 3B va lento pero usable, 4B va al límite y "
+                      + "puede cerrarse por falta de memoria. 7B u 8B no caben.")
             .show();
     }
 
