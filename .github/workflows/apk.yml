@@ -54,20 +54,21 @@ jobs:
           chmod +x build.sh
           if [ "$MODELO" = "chico" ]; then
             export MODELOS="Qwen3-0.6B:569789750:9e33a5911974174761d0dfdcc0bec975d9c45af0eae5e9eb647b8ba9442a8f91"
-            NOMBRE="Mundo Cubos IA · Qwen3 0.6B"
+            NOMBRE="Qwen3-0.6B"
           elif [ "$MODELO" = "grande" ]; then
             export MODELOS="Qwen3-1.7B:1426069098:fb85b44defdf43ace50c7a4937127e889b9f8a0483eb87a6c4151a815c5da3b5"
-            NOMBRE="Mundo Cubos IA · Qwen3 1.7B"
+            NOMBRE="Qwen3-1.7B"
           else
             echo "modelo no valido: $MODELO (usa grande o chico)"; exit 1
           fi
           echo "APK de un solo modelo: $NOMBRE"
-          ./build.sh "$GITHUB_WORKSPACE/MundoCubosIA.apk"
+          echo "APK=IALocal-$NOMBRE.apk" >> "$GITHUB_ENV"
+          ./build.sh "$GITHUB_WORKSPACE/IALocal-$NOMBRE.apk"
 
       - name: Comprobar el resultado
         run: |
-          ls -l MundoCubosIA.apk
-          sha256sum MundoCubosIA.apk | tee SHA256.txt
+          ls -l "$APK"
+          sha256sum "$APK" | tee SHA256.txt
           df -h /
 
       - name: Publicar como release
@@ -82,5 +83,5 @@ jobs:
             Instalar: descargar el APK, permitir "instalar apps desconocidas" y abrir.
             La primera carga del modelo grande tarda; despues queda en cache.
           files: |
-            MundoCubosIA.apk
+            ${{ env.APK }}
             SHA256.txt
