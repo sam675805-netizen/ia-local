@@ -1,0 +1,47 @@
+== antes de compilar 2026-12-16T12:40:14Z ==
+pwd: /home/runner/work/ia-local/ia-local
+paso de la llave: success
+java: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java
+unzip: /usr/bin/unzip
+curl: /usr/bin/curl
+zip: /usr/bin/zip
+keystore: /home/runner/work/_temp/firma.jks existe=si
+contraseña del keystore configurada: si
+alias: mundocubos
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root        72G   60G   13G  84% /
+total 100
+-rw-r--r-- 1 runner runner  5990 Dec 16 12:18 ADAPTACIONES.md
+-rw-r--r-- 1 runner runner   949 Dec 16 12:18 AndroidManifest.xml
+-rw-r--r-- 1 runner runner  2173 Dec 16 12:18 LEEME.md
+-rw-r--r-- 1 runner runner  1848 Dec 16 12:18 LICENSE
+-rw-r--r-- 1 root   root    1062 Dec 16 12:26 LICENSE-romeomile-Hermes-Android-Linux.txt
+-rw-r--r-- 1 runner runner 28536 Dec 16 12:18 MainActivity.java
+drwxr-xr-x 2 runner runner  4096 Dec 16 12:31 assets
+-rw-r--r-- 1 runner runner  3239 Dec 16 12:18 build.sh
+drwxr-xr-x 2 runner runner  4096 Dec 16 12:18 icono
+-rw-r--r-- 1 runner runner  2789 Dec 16 12:31 imagen-info.txt
+drwxr-xr-x 2 root   root    4096 Dec 16 12:26 libs
+-rw-r--r-- 1 runner runner 10551 Dec 16 12:18 prueba-hermes.sh
+-rw-r--r-- 1 runner runner   108 Dec 16 12:18 strings.xml
+-rw-r--r-- 1 runner runner  6475 Dec 16 12:18 traer-entorno.sh
+-rw-r--r-- 1 runner runner  1845 Dec 16 12:18 traer-modelo.sh
+assets:
+total 190880
+-rw-r--r-- 1 runner runner        96 Dec 16 12:31 arranque.conf
+-rw-r--r-- 1 root   root   178257920 Dec 16 12:31 base.qcow2
+-rw-r--r-- 1 root   root     8710605 Dec 16 12:31 initramfs-virt
+-rw-r--r-- 1 root   root     8483328 Dec 16 12:31 vmlinuz-virt
+
+libs:
+total 0
+0/5 comprobaciones
+   java: openjdk version "17.0.21.1" 2026-11-17
+/dev/root        72G   60G   13G  84% /
+1/5 herramientas
+   bt.zip: 61224257 bytes
+   pf.zip: 63180081 bytes
+   ecj.jar: 3160927 bytes
+2/5 proyecto
+cp: cannot stat '/home/runner/work/ia-local/ia-local/final/android/libs/*.so': No such file or directory
+exit=1
