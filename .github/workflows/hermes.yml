@@ -120,6 +120,10 @@ jobs:
           ls -l
           sudo -E bash ./traer-entorno.sh > "$GITHUB_WORKSPACE/construccion.txt" 2>&1
           COD1=$?
+          # traer-entorno.sh corre como root y deja libs/ y assets/ con dueño root.
+          # Sin devolverlos al usuario del runner, traer-modelo.sh no puede crear
+          # libllama-server.so: "Permission denied" y el paso falla con la prueba OK.
+          sudo chown -R "$(id -u):$(id -g)" assets libs 2>/dev/null || true
           bash ./traer-modelo.sh >> "$GITHUB_WORKSPACE/construccion.txt" 2>&1
           COD2=$?
           echo "traer-entorno=$COD1 traer-modelo=$COD2"
