@@ -1,0 +1,110 @@
+name: APK Entorno Linux completo
+
+# Cuarto workflow, independiente de los otros tres:
+#   apk.yml               -> tags v*                 -> MundoCubosIA.apk
+#   picoclaw.yml          -> tags picoclaw-*         -> MundoCubosPicoClaw.apk
+#   entorno.yml           -> tags entorno-*          -> EntornoLinux.apk         (prueba de arranque)
+#   entorno-completo.yml  -> tags entorno-completo-* -> EntornoLinuxCompleto.apk  (con modelo y prueba)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Nombre del release (por ejemplo entorno-completo-1)"
+        required: false
+        default: "entorno-completo-1"
+  push:
+    tags: ["entorno-completo-*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: entorno-completo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Espacio libre al empezar
+        run: df -h /
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Herramientas del sistema (mke2fs para el disco del invitado)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq e2fsprogs cpio
+          mke2fs -V | head -1
+
+      - name: Llave de firma
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "Falta el secreto KEYSTORE_B64 (la llave .jks en base64)."; exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/firma.jks"
+          ls -l "$RUNNER_TEMP/firma.jks"
+
+      - name: Traer QEMU, Alpine y armar el disco (con la prueba dentro)
+        run: |
+          cd completo/android
+          chmod +x traer-entorno.sh
+          ./traer-entorno.sh
+
+      - name: Traer llama.cpp y el modelo Qwen3 1.7B
+        run: |
+          cd completo/android
+          chmod +x traer-modelo.sh
+          ./traer-modelo.sh
+
+      - name: Compilar y firmar
+        env:
+          FIRMA: ${{ runner.temp }}/firma.jks
+          FIRMA_PASS: ${{ secrets.KEYSTORE_PASS }}
+          FIRMA_ALIAS: ${{ secrets.KEYSTORE_ALIAS || 'mundocubos' }}
+          VERSION_NAME: ${{ inputs.version || '1.0-completo' }}
+        run: |
+          cd completo/android
+          chmod +x build.sh
+          ./build.sh "$GITHUB_WORKSPACE/EntornoLinuxCompleto.apk"
+
+      - name: Comprobar el resultado
+        run: |
+          ls -l EntornoLinuxCompleto.apk
+          sha256sum EntornoLinuxCompleto.apk | tee SHA256.txt
+          df -h /
+
+      - name: Publicar como release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version || github.ref_name }}
+          name: "Entorno Linux completo — ${{ inputs.version || github.ref_name }}"
+          body: |
+            Linux dentro del telefono (QEMU) con el modelo local adentro y una prueba
+            de punta a punta. Sin root, sin Termux, sin cuentas y sin internet.
+
+            Lo que hace al abrir:
+            1. Prepara el disco del sistema (la primera vez tarda 15-30 s).
+            2. Copia el modelo Qwen3 1.7B (1,1 GB, la primera vez).
+            3. Arranca el modelo nativo en el telefono.
+            4. Arranca Linux dentro de la app.
+            5. El invitado le pregunta algo al modelo y la pantalla muestra la
+               respuesta y cuantos segundos tardo.
+
+            Ese numero es el que dice si el camino sirve: si tarda minutos, no sirve.
+
+            Todavia no trae el agente Hermes: primero se comprueba que el Linux
+            arranca y que alcanza al modelo. Si algo falla, la pantalla dice en que
+            paso y deja el registro a la vista.
+          files: |
+            EntornoLinuxCompleto.apk
+            SHA256.txt
