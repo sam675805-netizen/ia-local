@@ -585,7 +585,19 @@ public class MainActivity extends Activity {
             pb.redirectOutput(new File(getFilesDir(), "modelo.log"));
             modelo = pb.start();
             log("modelo nativo lanzado: " + mod.getName());
-            di("Modelo en marcha. El invitado lo ve en 10.0.2.2:" + PUERTO_MODELO + ".");
+            // No decir "listo" hasta que el servidor del modelo responda: si el
+            // primer mensaje llega antes, Hermes se queja de conexión rechazada.
+            final long hasta = System.currentTimeMillis() + 180000;
+            while (System.currentTimeMillis() < hasta && !escucha(PUERTO_MODELO)) {
+                Thread.sleep(1000);
+            }
+            if (escucha(PUERTO_MODELO)) {
+                log("modelo escuchando en 127.0.0.1:" + PUERTO_MODELO);
+                di("Modelo listo. El invitado lo ve en 10.0.2.2:" + PUERTO_MODELO + ". Ya puedes escribirle.");
+            } else {
+                log("el modelo no abrió el puerto " + PUERTO_MODELO + "; mira modelo.log");
+                di("El modelo no terminó de arrancar. Mira el registro o vuelve a abrir la app.");
+            }
         } catch (Exception e) {
             log("no pude lanzar el modelo: " + e);
         }

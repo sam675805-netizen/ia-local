@@ -5,11 +5,23 @@ set -e
 SALIDA="${1:-HermesLocal.apk}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 LIBS="${LIBS:-$AQUI/libs}"
-TRAB=$(mktemp -d); cd "$TRAB"
+echo "0/5 comprobaciones"
+for t in curl unzip zip java; do
+  command -v "$t" >/dev/null || { echo "FALTA la herramienta: $t"; exit 1; }
+done
+echo "   java: $(java -version 2>&1 | head -1)"
+df -h . | tail -1
+TRAB=$(mktemp -d) || { echo "no pude crear la carpeta de trabajo"; exit 1; }
+cd "$TRAB"
 echo "1/5 herramientas"
-curl -sSL --retry 3 -o bt.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
-curl -sSL --retry 3 -o pf.zip https://dl.google.com/android/repository/platform-34-ext7_r03.zip
-curl -sSL --retry 3 -o ecj.jar https://repo1.maven.org/maven2/org/eclipse/jdt/ecj/3.33.0/ecj-3.33.0.jar
+baja() {
+  curl -fsSL --retry 3 -o "$1" "$2" || { echo "FALLO la descarga de $2"; exit 1; }
+  [ -s "$1" ] || { echo "la descarga de $2 quedo vacia"; exit 1; }
+  echo "   $1: $(stat -c%s "$1") bytes"
+}
+baja bt.zip https://dl.google.com/android/repository/build-tools_r34-linux.zip
+baja pf.zip https://dl.google.com/android/repository/platform-34-ext7_r03.zip
+baja ecj.jar https://repo1.maven.org/maven2/org/eclipse/jdt/ecj/3.33.0/ecj-3.33.0.jar
 unzip -q bt.zip; unzip -q pf.zip
 BT="$TRAB/android-14"; AJ="$TRAB/android-34/android.jar"
 echo "2/5 proyecto"
