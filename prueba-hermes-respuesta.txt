@@ -1,0 +1,1 @@
+{"id": "chatcmpl-6ea6f962b0434d4d9f2511aa69e05", "object": "chat.completion", "created": 1797447490, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "4"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 9902, "completion_tokens": 161, "total_tokens": 10063}}
