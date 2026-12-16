@@ -1,17 +1,17 @@
 == comprobaciones previas ==
 pwd: /home/runner/work/ia-local/ia-local
-script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 15073 Dec 16 16:00 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 16231 Dec 16 16:32 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
 tope global: 840s
 assets: /home/runner/work/ia-local/ia-local/final/android/assets
 total 190884
--rw-r--r-- 1 runner runner        96 Dec 16 16:21 arranque.conf
--rw-r--r-- 1 runner runner 178257920 Dec 16 16:21 base.qcow2
--rw-r--r-- 1 runner runner   8710605 Dec 16 16:21 initramfs-virt
-drwxr-xr-x 2 runner runner      4096 Dec 16 16:22 modelo
--rw-r--r-- 1 runner runner   8483328 Dec 16 16:21 vmlinuz-virt
+-rw-r--r-- 1 runner runner        96 Dec 16 16:49 arranque.conf
+-rw-r--r-- 1 runner runner 178257920 Dec 16 16:49 base.qcow2
+-rw-r--r-- 1 runner runner   8710605 Dec 16 16:49 initramfs-virt
+drwxr-xr-x 2 runner runner      4096 Dec 16 16:50 modelo
+-rw-r--r-- 1 runner runner   8483328 Dec 16 16:49 vmlinuz-virt
 == cómo se va a arrancar ==
 ROOT_DEV=/dev/vda ROOT_FSTYPE=ext4
-línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797438144 quiet
+línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797439834 quiet
 # cómo arrancar el disco que viene en assets/
 ROOT_DEV=/dev/vda
 ROOT_FSTYPE=ext4
@@ -36,7 +36,7 @@ Child node '/file':
     disk size: 170 MiB
 == arrancando el invitado ==
 --- copia del disco ---
-image: /tmp/tmp.SFJiXy64TD/disco.qcow2
+image: /tmp/tmp.qhx4foUPQ9/disco.qcow2
 file format: qcow2
 virtual size: 6 GiB (6442450944 bytes)
 disk size: 170 MiB
@@ -49,35 +49,36 @@ Format specific information:
     corrupt: false
     extended l2: false
 esperando la API de control en 127.0.0.1:17080 (presupuesto 300s)
-control arriba a los 26s
+control arriba a los 42s
 {"status":"ok","agent":"stopped","agentPort":8642,"script":true}
 versión: {"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
 == eslabón 1: el modelo del host en http://127.0.0.1:8765/v1 ==
 {"models":[{"name":"/tmp/modelo.gguf","model":"/tmp/modelo.gguf","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization
 == eslabón 2: el invitado llega a http://10.0.2.2:8765/v1 ==
-{"stdout":"{\"choices\":[{\"finish_reason\":\"length\",\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning_content\":\"Okay, the user said \\\"Di hola\\\". That's in Spanish\"}}],\"created\":1797438176,\"model\":\"/tmp/modelo.gguf\",\"system_fingerprint\":\"b1-98c03e1\",\"object\":\"chat.completion\",\"usage\":{\"completion_tokens\":16,\"prompt_tokens\":11,\"total_tokens\":27,\"prompt_tokens_details\":{\"cached_tokens\":0}},\"id\":\"chatcmpl-AMNht4XMl2LhPxsb3J0A1HIN2Pr64T5a\",\"timings\":{\"cache_n\":0,\"prompt_n\":11,\"prompt_ms\":131.06,\"prompt_per_token_ms\":11.914545454545454,\"prompt_per_second\":83.93102395849229,\"predicted_n\":16,\"predicted_ms\":610.811,\"predicted_per_token_ms\":40.720733333333335,\"predicted_per_second\":24.557514517583996}}","stderr":"","exitCode":0,"timedOut":false}
+{"stdout":"{\"choices\":[{\"finish_reason\":\"length\",\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning_content\":\"Okay, the user said \\\"Di hola\\\" in Spanish. First\"}}],\"created\":1797439888,\"model\":\"/tmp/modelo.gguf\",\"system_fingerprint\":\"b1-98c03e1\",\"object\":\"chat.completion\",\"usage\":{\"completion_tokens\":16,\"prompt_tokens\":11,\"total_tokens\":27,\"prompt_tokens_details\":{\"cached_tokens\":0}},\"id\":\"chatcmpl-ZwA1ObUwtocQpK4vU49NhW6lsW90U6A8\",\"timings\":{\"cache_n\":0,\"prompt_n\":11,\"prompt_ms\":332.514,\"prompt_per_token_ms\":30.228545454545454,\"prompt_per_second\":33.081313869491204,\"predicted_n\":16,\"predicted_ms\":928.597,\"predicted_per_token_ms\":61.90646666666667,\"predicted_per_second\":16.153401314025356}}","stderr":"","exitCode":0,"timedOut":false}
 eslabón 2 OK: el invitado recibió una respuesta del modelo
+piso de contexto dentro del invitado: {"stdout":"MINIMUM_CONTEXT_LENGTH = 8_192\n","stderr":"","exitCode":0,"timedOut":false}
 == apuntando Hermes al modelo del teléfono ==
 {"ok":true,"env":[],"settings":["model.provider","model.base_url","model.default","model.api_key","model.context_length"],"restartRequired":true}
 == arrancando el agente ==
 {"ok":true,"started":false,"portOpen":true}
 esperando el puerto del agente en 127.0.0.1:18642 (presupuesto 300s)
-agente arriba a los 66s
+agente arriba a los 143s
 == intento 1 de 3: preguntándole a Hermes (hasta 240s) ==
 ----- respuesta cruda (intento 1) -----
-{"id": "chatcmpl-685167cf355c4243a76f4233d2a8f", "object": "chat.completion", "created": 1797438210, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "Context length exceeded (36 tokens). Cannot compress further."}, "finish_reason": "error"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}, "hermes": {"completed": false, "partial": true, "failed": true, "error": "Context length exceeded (36 tokens). Cannot compress further.", "error_code": "agent_error"}}
+{"error": {"message": "Internal server error: Model local has a context window of 8,192 tokens, which is below the minimum 64,000 required by Hermes Agent.  Choose a model with at least 64K context.  If your server reports a window smaller than the model's true window, set model.context_length in config.yaml to the real value (this must be at least 64K).", "type": "server_error", "param": null, "code": null}}
 
 ---------------------------------------------
 intento 1: la respuesta no trae la palabra esperada (cuatro)
 == intento 2 de 3: preguntándole a Hermes (hasta 240s) ==
 ----- respuesta cruda (intento 2) -----
-{"id": "chatcmpl-de6d3ab7584641abbde4145229d7e", "object": "chat.completion", "created": 1797438243, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "Context length exceeded (36 tokens). Cannot compress further."}, "finish_reason": "error"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}, "hermes": {"completed": false, "partial": true, "failed": true, "error": "Context length exceeded (36 tokens). Cannot compress further.", "error_code": "agent_error"}}
+{"error": {"message": "Internal server error: Model local has a context window of 8,192 tokens, which is below the minimum 64,000 required by Hermes Agent.  Choose a model with at least 64K context.  If your server reports a window smaller than the model's true window, set model.context_length in config.yaml to the real value (this must be at least 64K).", "type": "server_error", "param": null, "code": null}}
 
 ---------------------------------------------
 intento 2: la respuesta no trae la palabra esperada (cuatro)
 == intento 3 de 3: preguntándole a Hermes (hasta 240s) ==
 ----- respuesta cruda (intento 3) -----
-{"id": "chatcmpl-086a536e6464419fbfe0d86a088c6", "object": "chat.completion", "created": 1797438250, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "Context length exceeded (36 tokens). Cannot compress further."}, "finish_reason": "error"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}, "hermes": {"completed": false, "partial": true, "failed": true, "error": "Context length exceeded (36 tokens). Cannot compress further.", "error_code": "agent_error"}}
+{"error": {"message": "Internal server error: Model local has a context window of 8,192 tokens, which is below the minimum 64,000 required by Hermes Agent.  Choose a model with at least 64K context.  If your server reports a window smaller than the model's true window, set model.context_length in config.yaml to the real value (this must be at least 64K).", "type": "server_error", "param": null, "code": null}}
 
 ---------------------------------------------
 intento 3: la respuesta no trae la palabra esperada (cuatro)
