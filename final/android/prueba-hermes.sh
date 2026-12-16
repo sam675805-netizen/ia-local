@@ -2,9 +2,11 @@
 # Prueba de punta a punta EN LA MÁQUINA QUE COMPILA: arranca el invitado con
 # QEMU, apunta Hermes al modelo nativo y le pide una frase.
 #
-# Deja SIEMPRE un archivo de diagnóstico en $SALIDA (por defecto, la carpeta del
-# script). Sirve para que el resultado se pueda leer en el repo, sin depender de
-# los logs de GitHub.
+# Nada de este script puede quedarse esperando sin tope:
+#   - hay un límite global de 840 s (LIMITE) y un vigilante que manda TERM al
+#     propio script si se pasa;
+#   - cada espera tiene su presupuesto y todas las llamadas a curl llevan -m;
+#   - se salga por donde se salga, escribe el diagnóstico en $SALIDA.
 #
 # Uso: bash prueba-hermes.sh <carpeta-assets> [url-modelo]
 set -u
@@ -16,9 +18,12 @@ SALIDA="${SALIDA:-$AQUI}"
 CTRL=17080
 AGENTE=18642
 TOKEN="prueba$(date +%s)"
+LIMITE=840          # tope global del script, en segundos
+INICIO=$SECONDS
 QPID=""
 TRAB=""
 FASE="inicio"
+MOTIVO=""
 PREGUNTA="Di en una sola frase quien eres."
 
 mkdir -p "$SALIDA" 2>/dev/null || true
@@ -28,7 +33,8 @@ AGLOG="$SALIDA/prueba-hermes-agente.log"
 VER="$SALIDA/prueba-hermes-version.txt"
 : > "$RESP"; : > "$AGLOG"; : > "$VER"
 
-# Escribe el archivo de diagnóstico completo. Se llama siempre, falle o no.
+restante() { echo $(( LIMITE - (SECONDS - INICIO) )); }
+
 diagnostico() {
     local codigo="$1"
     {
@@ -38,6 +44,7 @@ diagnostico() {
         echo "resultado: $([ "$codigo" = 0 ] && echo "OK, Hermes contestó" || echo "FALLÓ (código $codigo)")"
         echo "fase donde quedó: $FASE"
         echo "motivo: ${MOTIVO:-(sin motivo registrado)}"
+        echo "segundos que duró: $(( SECONDS - INICIO )) (tope del script: ${LIMITE}s)"
         echo
         echo "## Pregunta"
         echo "$PREGUNTA"
@@ -79,20 +86,34 @@ diagnostico() {
 
 terminar() {
     local codigo="$1"
-    [ -n "$QPID" ] && kill "$QPID" 2>/dev/null
+    if [ -n "$QPID" ]; then
+        kill "$QPID" 2>/dev/null
+        sleep 1
+        kill -9 "$QPID" 2>/dev/null
+    fi
+    [ -n "${VIGIA:-}" ] && kill "$VIGIA" 2>/dev/null
     diagnostico "$codigo"
     exit "$codigo"
 }
 
-# Cualquier salida inesperada también deja diagnóstico.
-trap 'MOTIVO="${MOTIVO:-fallo inesperado en fase $FASE}"; terminar 1' ERR
+# Vigilante: si el script se pasa del tope (por ejemplo una conexión que se
+# queda abierta sin contestar), se manda TERM a sí mismo y el trap escribe el
+# diagnóstico en vez de esperar para siempre.
+( sleep $(( LIMITE + 15 )); kill -TERM $$ 2>/dev/null ) &
+VIGIA=$!
+
+trap 'MOTIVO="${MOTIVO:-tope de tiempo del script}"; FASE="${FASE} (timeout)"; terminar 124' TERM INT
+trap 'MOTIVO="${MOTIVO:-fallo inesperado}"; terminar 1' ERR
+
+# sonda rápida: nunca espera más de 6 s por respuesta
+sonda() { curl -sf -m 6 --connect-timeout 3 "$@" >/dev/null 2>&1; }
 
 # ---------------------------------------------------------------- comprobaciones
 FASE="comprobaciones"
-MOTIVO=""
 echo "== comprobaciones previas =="
 echo "pwd: $(pwd)"
 echo "script: $AQUI/prueba-hermes.sh ($(ls -l "$AQUI/prueba-hermes.sh" 2>/dev/null))"
+echo "tope global: ${LIMITE}s"
 [ -n "$ASSETS" ] || { MOTIVO="no se pasó la carpeta de assets como argumento"; terminar 1; }
 [ -d "$ASSETS" ] || { MOTIVO="la carpeta de assets no existe: $ASSETS"; terminar 1; }
 echo "assets: $ASSETS"
@@ -120,54 +141,59 @@ qemu-system-aarch64 -M virt -cpu max -m 1536 -smp 4 \
   -nographic > "$TRAB/qemu.log" 2>&1 &
 QPID=$!
 
-echo "esperando la API de control en 127.0.0.1:$CTRL"
+echo "esperando la API de control en 127.0.0.1:$CTRL (presupuesto 300s)"
 arriba=0
-for i in $(seq 1 120); do
-    if curl -sf "http://127.0.0.1:$CTRL/health" >/dev/null 2>&1; then arriba=1; echo "control arriba tras $((i*5))s"; break; fi
+while [ $((SECONDS - INICIO)) -lt 300 ]; do
+    if sonda "http://127.0.0.1:$CTRL/health"; then arriba=1; echo "control arriba a los $((SECONDS - INICIO))s"; break; fi
     sleep 5
 done
-[ "$arriba" = 1 ] || { MOTIVO="el invitado no abrió la API de control (7080)"; terminar 1; }
-curl -s "http://127.0.0.1:$CTRL/health"; echo
+[ "$arriba" = 1 ] || { MOTIVO="el invitado no abrió la API de control (7080) en 300s"; terminar 1; }
+curl -s -m 15 "http://127.0.0.1:$CTRL/health"; echo
 
 FASE="version"
-curl -s -X POST "http://127.0.0.1:$CTRL/vm/exec" -H "Authorization: Bearer $TOKEN" \
+curl -s -m 150 -X POST "http://127.0.0.1:$CTRL/vm/exec" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"cmd":"hermes --version 2>&1 | head -1; python3 -V 2>&1","timeout":120}' > "$VER" 2>&1 || true
 echo "versión: $(head -c 200 "$VER")"
 
 FASE="configuracion"
 echo "== apuntando Hermes al modelo del teléfono =="
-curl -s -X POST "http://127.0.0.1:$CTRL/agent/config" -H "Authorization: Bearer $TOKEN" \
+curl -s -m 200 -X POST "http://127.0.0.1:$CTRL/agent/config" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d "{\"settings\":{\"model.provider\":\"custom\",\"model.base_url\":\"$MODELO_URL\",\"model.default\":\"local\",\"model.api_key\":\"local\",\"model.context_length\":\"8192\"}}" | head -c 400; echo
 
 FASE="agente"
 echo "== arrancando el agente =="
-curl -s -X POST "http://127.0.0.1:$CTRL/agent/start" -H "Authorization: Bearer $TOKEN" -d '{}' | head -c 300; echo
-echo "esperando el puerto del agente en 127.0.0.1:$AGENTE"
+curl -s -m 120 -X POST "http://127.0.0.1:$CTRL/agent/start" -H "Authorization: Bearer $TOKEN" -d '{}' | head -c 300; echo
+echo "esperando el puerto del agente en 127.0.0.1:$AGENTE (presupuesto 300s)"
 arriba=0
-for i in $(seq 1 180); do
-    if curl -sf -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$AGENTE/v1/models" >/dev/null 2>&1; then arriba=1; echo "agente arriba tras $((i*5))s"; break; fi
+TOPE_AGENTE=$(( SECONDS - INICIO + 300 ))
+while [ $((SECONDS - INICIO)) -lt "$TOPE_AGENTE" ] && [ "$(restante)" -gt 60 ]; do
+    if sonda -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$AGENTE/v1/models"; then
+        arriba=1; echo "agente arriba a los $((SECONDS - INICIO))s"; break
+    fi
     sleep 5
 done
-curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/log?lines=60" > "$AGLOG" 2>&1 || true
-[ "$arriba" = 1 ] || { MOTIVO="el agente de Hermes no abrió el puerto 8642"; terminar 1; }
+curl -s -m 30 -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/log?lines=60" > "$AGLOG" 2>&1 || true
+[ "$arriba" = 1 ] || { MOTIVO="el agente de Hermes no abrió el puerto 8642 (presupuesto 300s)"; terminar 1; }
 
 FASE="pregunta"
-echo "== preguntándole a Hermes =="
-R=$(curl -s -m 900 -X POST "http://127.0.0.1:$AGENTE/v1/chat/completions" \
+ESPERA=$(restante)
+[ "$ESPERA" -gt 60 ] || ESPERA=60
+echo "== preguntándole a Hermes (hasta ${ESPERA}s) =="
+R=$(curl -s -m "$ESPERA" -X POST "http://127.0.0.1:$AGENTE/v1/chat/completions" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"$PREGUNTA\"}]}")
 printf '%s' "$R" > "$RESP"
-curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/log?lines=60" > "$AGLOG" 2>&1 || true
+curl -s -m 30 -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/log?lines=60" > "$AGLOG" 2>&1 || true
 echo "----- respuesta cruda -----"
 printf '%s\n' "$R" | head -c 2000; echo
 echo "---------------------------"
 
 LARGO=$(printf '%s' "$R" | wc -c)
 if [ "$LARGO" -gt 60 ] && ! printf '%s' "$R" | grep -q '"error"'; then
-    echo "PRUEBA OK: Hermes contestó ($LARGO bytes)."
+    echo "PRUEBA OK: Hermes contestó ($LARGO bytes) a los $((SECONDS - INICIO))s."
     terminar 0
 fi
-MOTIVO="Hermes no contestó: respuesta de $LARGO bytes"
+MOTIVO="Hermes no contestó: respuesta de $LARGO bytes en $((SECONDS - INICIO))s"
 terminar 1
