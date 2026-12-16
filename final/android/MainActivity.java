@@ -33,7 +33,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Mundo Cubos Hermes: Linux dentro del APK (QEMU), Hermes ya instalado en el disco,
+ * Hermes Local: Linux dentro del APK (QEMU), Hermes ya instalado en el disco,
  * y el modelo local descargable.
  *
  * Cómo encaja:

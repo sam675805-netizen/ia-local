@@ -2,7 +2,7 @@
 # APK de Mundo Cubos Hermes sin Gradle.
 # Uso: ./build.sh [salida.apk]   con FIRMA / FIRMA_PASS / FIRMA_ALIAS para firmarlo.
 set -e
-SALIDA="${1:-MundoCubosHermes.apk}"
+SALIDA="${1:-HermesLocal.apk}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 LIBS="${LIBS:-$AQUI/libs}"
 TRAB=$(mktemp -d); cd "$TRAB"

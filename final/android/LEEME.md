@@ -1,4 +1,4 @@
-# Mundo Cubos Hermes
+# Hermes Local
 
 App Android que trae un Linux (QEMU) con **Hermes** ya instalado dentro, y una
 pantalla de chat. Sin root, sin Termux, sin cuentas y sin descargar nada para
