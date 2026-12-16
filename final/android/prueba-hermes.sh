@@ -256,6 +256,14 @@ else
 fi
 
 FASE="configuracion"
+# Baja el piso de contexto de Hermes dentro del invitado: es política de Hermes
+# (agent/model_metadata.py), no requisito del modelo, y se baja a propósito para
+# que un teléfono con poca memoria pueda arrancar.
+PISO_CMD="f=\$(python3 -c 'import agent.model_metadata as m; print(m.__file__)'); sed -i 's/MINIMUM_CONTEXT_LENGTH = 64_000/MINIMUM_CONTEXT_LENGTH = 8_192/' \"\$f\"; grep -m1 'MINIMUM_CONTEXT_LENGTH = ' \"\$f\""
+PAYLOAD_PISO=$(python3 -c 'import json,sys; print(json.dumps({"cmd": sys.argv[1], "timeout": 60}))' "$PISO_CMD")
+curl -s -m 90 -X POST "http://127.0.0.1:$CTRL/vm/exec" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d "$PAYLOAD_PISO" > "$SALIDA/prueba-hermes-piso.txt" 2>&1 || true
+echo "piso de contexto dentro del invitado: $(head -c 400 "$SALIDA/prueba-hermes-piso.txt")"
 echo "== apuntando Hermes al modelo del teléfono =="
 curl -s -m 200 -X POST "http://127.0.0.1:$CTRL/agent/config" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \

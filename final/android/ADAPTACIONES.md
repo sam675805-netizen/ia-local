@@ -87,7 +87,25 @@ propia prueba, y `traer-entorno.sh` decide la línea de arranque mirando la imag
 copia eso, la línea de kernel completa y los resultados en `prueba-hermes.txt`,
 que se sube al repo.
 
-## 13. Librerías con nombre versionado (el fallo de hermes-7 en el teléfono)
+## 13. Piso de ventana de contexto de Hermes: bajado a 8.192
+Hermes rechaza el modelo si la ventana declarada es menor que 64.000 tokens:
+`agent/model_metadata.py:318` (`MINIMUM_CONTEXT_LENGTH = 64_000`), aplicado en
+`agent/agent_init.py:1886` (`_enforce_minimum_context`, error en `:1899`, llamada
+en `:2301`), en el tag `v2026.9.14`, que es el que instala la receta.
+
+**Es una politica de Hermes, no un requisito del modelo**: el comentario del
+propio codigo dice que el piso existe "for reliable tool-calling". Los Qwen3 que
+usamos llegan de verdad a 40.960 tokens, asi que ningun telefono podia cumplir
+las dos cosas.
+
+Por eso la app, dentro del invitado y antes de arrancar el agente, cambia esa
+constante a **8.192**. La app sigue eligiendo la ventana mas alta que quepa
+(escalera 65.536 a 4.096), asi que un telefono holgado no pierde nada: el piso
+solo decide cuando un telefono apretado puede arrancar en vez de negarse.
+Los otros usos de la constante son umbrales derivados de ella (compresion,
+cache de sondas locales, guardia de cambio de contexto), asi que bajan juntos.
+
+## 14. Librerías con nombre versionado (el fallo de hermes-7 en el teléfono)
 En el teléfono, QEMU moría con
 `CANNOT LINK EXECUTABLE libqemu.so: library "libz.so.1" not found`.
 No era una librería ausente: era el empaquetado. Android solo extrae a
@@ -104,7 +122,7 @@ construido y falla si alguna librería que piden los ejecutables no está como
 archivo con el nombre exacto. Esa comprobación va en el workflow antes de
 publicar.
 
-## 14. Ventana de contexto: lo que Hermes pide y lo que el teléfono puede
+## 15. Ventana de contexto: lo que Hermes pide y lo que el teléfono puede
 Hermes exige que el modelo declare al menos 64.000 tokens de ventana y rechaza
 el modelo si declara menos. Los Qwen3 que ofrecemos declaran
 `max_position_embeddings = 40960`, o sea que su techo real es 40.960 tokens,
@@ -130,13 +148,13 @@ En el teléfono la app elige 32.768 / 16.384 / 8.192 según la RAM libre que ve
 (>4,5 GB, >2,6 GB, menos) y lo apunta en el registro. En el runner de la prueba
 sí se usa 65.536 de verdad.
 
-## 15. Informe compartible desde la app
+## 16. Informe compartible desde la app
 Un proveedor propio (`InformeProvider`, sin dependencias externas) deja compartir
 un solo archivo, `informe.txt`, con lo técnico del arranque. Se puede usar aunque
 la app haya fallado, que es cuando hace falta. El token del invitado se tacha y
 la ruta de datos de la app se sustituye por `<datos-de-la-app>`.
 
-## 16. Sin su APK de ejemplo ni su imagen publicada
+## 17. Sin su APK de ejemplo ni su imagen publicada
 No se copia nada binario del proyecto original: ni el APK `HermesLinux-1.2.3`,
 ni `base.qcow2` de su release. Solo su receta y sus scripts del invitado, que
 son MIT.

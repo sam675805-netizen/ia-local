@@ -55,6 +55,35 @@ public class MainActivity extends Activity {
      *  corre en el propio teléfono y el invitado lo ve en 10.0.2.2 (red de QEMU). */
     /** Configuracion del agente. La ventana NO va escrita aqui: se toma de
      *  ctxElegido(), el mismo numero con el que arranca el servidor. */
+    /** Escapado minimo para meter un comando en el JSON de /vm/exec. */
+    private static String json(String texto) {
+        StringBuilder o = new StringBuilder("\"");
+        for (int i = 0; i < texto.length(); i++) {
+            char c = texto.charAt(i);
+            if (c == '"' || c == '\\') o.append('\\').append(c);
+            else if (c == '\n') o.append("\\n");
+            else if (c < 0x20) o.append(' ');
+            else o.append(c);
+        }
+        return o.append('"').toString();
+    }
+
+    /** Hermes rechaza cualquier ventana por debajo de 64.000 tokens
+     *  (agent/model_metadata.py: MINIMUM_CONTEXT_LENGTH). Eso es una politica de
+     *  Hermes, no un requisito del modelo, y en un telefono no cabe. Se baja a
+     *  8.192 dentro del invitado; la app sigue eligiendo la ventana mas alta que
+     *  quepa, asi que un telefono holgado no pierde nada. */
+    private void bajarPisoContexto() {
+        String cmd =
+            "f=$(python3 -c 'import agent.model_metadata as m; print(m.__file__)' 2>/dev/null); "
+          + "if [ -n \"$f\" ] && [ -f \"$f\" ]; then "
+          + "sed -i 's/MINIMUM_CONTEXT_LENGTH = 64_000/MINIMUM_CONTEXT_LENGTH = 8_192/' \"$f\"; "
+          + "echo \"piso ahora: $(grep -m1 'MINIMUM_CONTEXT_LENGTH = ' \"$f\")\"; "
+          + "else echo 'NO encontre agent/model_metadata.py'; fi";
+        String r = control("POST", "/vm/exec", "{\"cmd\":" + json(cmd) + ",\"timeout\":60}");
+        log("piso de contexto en el invitado: " + r);
+    }
+
     private String configModelo() {
         return "{\"settings\":{"
              + "\"model.provider\":\"custom\","
@@ -329,6 +358,8 @@ public class MainActivity extends Activity {
                 return;
             }
             log("API de control arriba en 127.0.0.1:" + PUERTO_CONTROL);
+
+            bajarPisoContexto();
 
             paso("Conectando Hermes con el modelo…");
             String config = configModelo();
@@ -861,6 +892,8 @@ public class MainActivity extends Activity {
             }
             File mod = archivoModelo();
             r.append("modelo: ").append(mod == null ? "ninguno" : (mod.length() / (1024L * 1024L)) + " MB").append("\n");
+            r.append("ventana de contexto: ").append(ctxCache > 0 ? String.valueOf(ctxCache) : "sin decidir")
+                    .append(" (cache ").append(kvQ4 ? "q4_0" : "q8_0").append(")").append("\n");
             r.append("estado: ").append(estado == null ? "?" : estado.getText()).append("\n");
             r.append("qemu: ").append(qemu == null ? "no lanzado" : "lanzado").append("\n");
             r.append("").append("\n").append("--- registro de la app ---").append("\n");
