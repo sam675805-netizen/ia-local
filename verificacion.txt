@@ -1,0 +1,8 @@
+== verificacion del APK ==
+unzip:  cannot find or open /home/runner/work/ia-local/ia-local/HermesLocal.apk, /home/runner/work/ia-local/ia-local/HermesLocal.apk.zip or /home/runner/work/ia-local/ia-local/HermesLocal.apk.ZIP.
+FALLA: no pude abrir el APK
+
+== proveedor del informe dentro del APK (manifiesto) ==
+
+== clase del proveedor dentro del dex ==
+exit=0
