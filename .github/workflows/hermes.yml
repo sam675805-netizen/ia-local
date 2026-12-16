@@ -46,8 +46,6 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-system-arm qemu-utils \
             e2fsprogs cpio binfmt-support cmake build-essential binutils unzip
-          # qemu-user-static ya no tiene candidato en Ubuntu 24.04: mismo respaldo que
-          # en entorno-completo. Primero el binario del runner, si no qemu-user-binfmt.
           if [ ! -x /usr/bin/qemu-aarch64-static ]; then
             for c in /usr/libexec/qemu-binfmt/aarch64-binfmt-P /usr/libexec/qemu-binfmt/aarch64-binfmt-P-x; do
               if [ -x "$c" ]; then sudo cp "$c" /usr/bin/qemu-aarch64-static; echo "copiado desde $c"; break; fi
@@ -61,8 +59,8 @@ jobs:
           fi
           sudo update-binfmts --enable qemu-aarch64 || true
           ls -l /proc/sys/fs/binfmt_misc/qemu-aarch64 || echo "(binfmt qemu-aarch64 no registrado)"
-          ls -l /usr/bin/qemu-aarch64-static
           /usr/bin/qemu-aarch64-static --version
+          ls -l /proc/sys/fs/binfmt_misc/qemu-aarch64 || true
           qemu-system-aarch64 --version | head -1
           qemu-img --version | head -1
 
@@ -86,6 +84,7 @@ jobs:
       - name: Construir el disco del invitado con Hermes dentro
         id: entorno
         continue-on-error: true
+        timeout-minutes: 90
         run: |
           set +e
           cd final/android
@@ -103,17 +102,21 @@ jobs:
       - name: Prueba de punta a punta (Hermes tiene que contestar)
         id: prueba
         continue-on-error: true
+        timeout-minutes: 20
         run: |
           set +e
           echo "pwd: $(pwd)"
           ls -l final/android/prueba-hermes.sh final/android/assets 2>&1 | head -20
-          command -v qemu-system-aarch64 qemu-img curl || true
-          SALIDA="$GITHUB_WORKSPACE" bash final/android/prueba-hermes.sh \
+          command -v qemu-system-aarch64 qemu-img curl timeout || true
+          # Tope duro del sistema: a los 900s muere sí o sí (TERM y, si no,
+          # KILL 30s después) y el paso del diagnóstico sigue igual.
+          SALIDA="$GITHUB_WORKSPACE" timeout -k 30 900 bash final/android/prueba-hermes.sh \
             "$GITHUB_WORKSPACE/final/android/assets" "http://10.0.2.2:8765/v1" \
             > prueba-salida.txt 2>&1
           COD=$?
-          echo "exit=$COD" >> prueba-salida.txt
+          echo "exit=$COD (124 = lo cortó el tope de 900s)" >> prueba-salida.txt
           tail -60 prueba-salida.txt
+          pkill -f qemu-system-aarch64 2>/dev/null || true
           exit $COD
 
       - name: Guardar el diagnóstico en el repo
@@ -127,6 +130,7 @@ jobs:
               echo "fecha: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
               echo "resultado: FALLÓ antes de que el script escribiera su diagnóstico"
               echo "resultado del paso de prueba: ${{ steps.prueba.outcome }}"
+              echo "código de salida de la prueba: $(grep -o 'exit=[0-9]*' prueba-salida.txt 2>/dev/null | tail -1)"
               echo "resultado de la construcción del disco: ${{ steps.entorno.outcome }}"
               echo
               echo "## Últimas 120 líneas de la prueba"
