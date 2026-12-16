@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Nombre del release (por ejemplo ia-1)"
+        description: "Etiqueta del release (por ejemplo ia-qwen3-0.6b-v1)"
         required: false
-        default: "ia-1"
+        default: "ia-qwen3-0.6b-v1"
+      modelo:
+        description: "Modelo que lleva este APK: grande (Qwen3 1.7B) o chico (Qwen3 0.6B)"
+        required: true
+        default: "chico"
   push:
     tags: ["v*"]
 
@@ -44,9 +48,20 @@ jobs:
           FIRMA_PASS: ${{ secrets.KEYSTORE_PASS }}
           FIRMA_ALIAS: ${{ secrets.KEYSTORE_ALIAS || 'mundocubos' }}
           VERSION_NAME: ${{ inputs.version || '1.0-ia' }}
+          MODELO: ${{ inputs.modelo || 'chico' }}
         run: |
           cd android
           chmod +x build.sh
+          if [ "$MODELO" = "chico" ]; then
+            export MODELOS="Qwen3-0.6B:569789750:9e33a5911974174761d0dfdcc0bec975d9c45af0eae5e9eb647b8ba9442a8f91"
+            NOMBRE="Mundo Cubos IA · Qwen3 0.6B"
+          elif [ "$MODELO" = "grande" ]; then
+            export MODELOS="Qwen3-1.7B:1426069098:fb85b44defdf43ace50c7a4937127e889b9f8a0483eb87a6c4151a815c5da3b5"
+            NOMBRE="Mundo Cubos IA · Qwen3 1.7B"
+          else
+            echo "modelo no valido: $MODELO (usa grande o chico)"; exit 1
+          fi
+          echo "APK de un solo modelo: $NOMBRE"
           ./build.sh "$GITHUB_WORKSPACE/MundoCubosIA.apk"
 
       - name: Comprobar el resultado
@@ -61,7 +76,7 @@ jobs:
           tag_name: ${{ inputs.version || github.ref_name }}
           name: ${{ inputs.version || github.ref_name }}
           body: |
-            APK de la IA local: Qwen3 1.7B y Qwen3 0.6B dentro de la app, con selector.
+            APK de la IA local con UN modelo dentro: el que dice el nombre de este release.
             No usa internet, no pide cuenta y no llama a ningun servicio de pago.
 
             Instalar: descargar el APK, permitir "instalar apps desconocidas" y abrir.
