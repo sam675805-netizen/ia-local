@@ -1,0 +1,37 @@
+# Prueba de Hermes — corrida #15
+
+commit: 86cb16ae3de5ecd01b2e3f2ce8fff73bf2fb3fab · release pedido: hermes-8
+guardado: 2026-12-16T16:32:11Z
+
+fecha: 2026-12-16T16:32:11Z
+resultado: FALLÓ antes de que el script escribiera su diagnóstico
+resultado del paso de prueba: skipped
+resultado de la construcción del disco: skipped
+código de salida de la prueba: 
+
+## Últimas 120 líneas de la prueba
+(no hubo salida de la prueba)
+
+## Últimas 60 líneas de la construcción del disco
+(no hubo construcción)
+
+## Compilación y firma
+paso de la llave: skipped
+paso del entorno: skipped
+paso de compilar: skipped
+paso de verificar el APK: skipped
+paso de publicar: skipped
+
+(no hubo compilación)
+
+## Verificación del APK (librerías que pide el invitado)
+== verificacion del APK ==
+unzip:  cannot find or open /home/runner/work/ia-local/ia-local/HermesLocal.apk, /home/runner/work/ia-local/ia-local/HermesLocal.apk.zip or /home/runner/work/ia-local/ia-local/HermesLocal.apk.ZIP.
+FALLA: no pude abrir el APK
+
+== proveedor del informe dentro del APK (manifiesto) ==
+
+== clase del proveedor dentro del dex ==
+exit=0
+
+(no hubo paso de llave)
