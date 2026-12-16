@@ -45,10 +45,28 @@ jobs:
 
       - name: Herramientas del sistema
         run: |
+          set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq e2fsprogs cpio qemu-user-static
+          sudo apt-get install -y -qq e2fsprogs cpio
+          echo "--- qemu que dejo el paso anterior:"
+          ls -l /usr/libexec/qemu-binfmt/ 2>/dev/null || echo "(sin /usr/libexec/qemu-binfmt)"
+          # 1) usar el binario que ya instalo docker/setup-qemu-action@v3
+          if [ ! -x /usr/bin/qemu-aarch64-static ]; then
+            for c in /usr/libexec/qemu-binfmt/aarch64-binfmt-P /usr/libexec/qemu-binfmt/aarch64-binfmt-P-x; do
+              if [ -x "$c" ]; then sudo cp "$c" /usr/bin/qemu-aarch64-static; echo "copiado desde $c"; break; fi
+            done
+          fi
+          # 2) respaldo: qemu-user-binfmt, el nombre que si existe en 24.04
+          if [ ! -x /usr/bin/qemu-aarch64-static ]; then
+            sudo apt-get install -y -qq qemu-user-binfmt || true
+            for c in /usr/libexec/qemu-binfmt/aarch64-binfmt-P /usr/libexec/qemu-binfmt/aarch64-binfmt-P-x /usr/bin/qemu-aarch64; do
+              if [ -x "$c" ]; then sudo cp "$c" /usr/bin/qemu-aarch64-static; echo "copiado desde $c"; break; fi
+            done
+          fi
           mke2fs -V | head -1
           ls -l /usr/bin/qemu-aarch64-static
+          /usr/bin/qemu-aarch64-static --version
+          echo "qemu-aarch64-static listo y corriendo"
 
       - name: Llave de firma
         env:
