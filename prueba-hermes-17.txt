@@ -1,0 +1,333 @@
+# Prueba de Hermes — corrida #17
+
+commit: 1d378682928f013bd3f956c36ec16ca7f31a2a47 · release pedido: hermes-8
+guardado: 2026-12-16T17:43:39Z
+
+# Prueba de Hermes
+
+fecha: 2026-12-16T17:43:39Z
+resultado: FALLÓ (código 1)
+fase donde quedó: pregunta
+motivo: Hermes no contestó lo esperado en 3 intentos: la última respuesta (de 523 bytes) no trae 'cuatro'
+segundos que duró: 119 (tope del script: 840s)
+
+## Pregunta
+¿Cuanto es 2+2? Responde solo con el resultado, en letras, sin nada mas.
+palabra esperada en la respuesta: cuatro (intentos usados: 3 de 3)
+
+## Respuesta cruda
+{"id": "chatcmpl-4bac5ec9f5e54805a09a237226ba5", "object": "chat.completion", "created": 1797443015, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "Context length exceeded (36 tokens). Cannot compress further."}, "finish_reason": "error"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}, "hermes": {"completed": false, "partial": true, "failed": true, "error": "Context length exceeded (36 tokens). Cannot compress further.", "error_code": "agent_error"}}
+## Versión de Hermes y piso de contexto dentro del invitado
+{"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
+## Log del modelo en el host (/tmp/modelo.log)
+0.00.001.360 I srv  llama_server: initializing ...
+0.00.002.421 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.030.312 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.031.816 I srv    load_model: loading model '/tmp/modelo.gguf'
+0.00.215.947 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.00.651.728 I cmn          init: llama threadpool init, n_threads = 4
+0.00.798.038 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 8192, kv_unified = 'true'
+0.00.801.541 I srv  server_run_i: model loaded
+0.00.801.791 I srv  server_on_li: listening on http://0.0.0.0:8765
+5.42.908.285 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+5.42.908.348 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+5.43.667.837 I slot print_timing: id  0 | task 0 | prompt eval time =     180.46 ms /    11 tokens (   16.41 ms per token,    60.96 tokens per second)
+5.43.667.901 I slot print_timing: id  0 | task 0 |        eval time =     578.97 ms /    16 tokens (   38.60 ms per token,    25.91 tokens per second)
+5.43.667.923 I slot print_timing: id  0 | task 0 |       total time =     759.43 ms /    27 tokens
+5.43.667.949 I slot print_timing: id  0 | task 0 |    graphs reused =         15
+5.43.667.969 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+5.43.668.365 I slot      release: id  0 | task 0 | stop processing: n_tokens = 26, truncated = 0
+6.53.728.572 I slot       select: id  1 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+6.53.728.825 I slot launch_slot_: id  1 | task 17 | processing task, is_child = 0
+6.54.699.538 I slot       select: id  2 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+6.54.700.094 I slot launch_slot_: id  2 | task 19 | processing task, is_child = 0
+6.54.700.128 E srv    send_error: task id = 19, error: request (9902 tokens) exceeds the available context size (8192 tokens), try increasing it
+6.54.700.139 I slot      release: id  2 | task 19 | stop processing: n_tokens = 0, truncated = 0
+6.54.700.171 W srv          stop: cancel task, id_task = 19
+6.54.966.495 I slot print_timing: id  1 | task 17 | prompt eval time =     969.50 ms /   261 tokens (    3.71 ms per token,   269.21 tokens per second)
+6.54.966.502 I slot print_timing: id  1 | task 17 |        eval time =     266.98 ms /     7 tokens (   44.50 ms per token,    22.47 tokens per second)
+6.54.966.503 I slot print_timing: id  1 | task 17 |       total time =    1236.47 ms /   268 tokens
+6.54.966.504 I slot print_timing: id  1 | task 17 |    graphs reused =         20
+6.54.966.505 I slot print_timing: id  1 | task 17 |   graph reallocs =          0    /     0        (same size) / (changed size)
+6.54.966.555 I slot      release: id  1 | task 17 | stop processing: n_tokens = 267, truncated = 0
+7.02.008.256 I slot       select: id  3 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+7.02.008.760 I slot launch_slot_: id  3 | task 27 | processing task, is_child = 0
+7.02.019.508 E srv    send_error: task id = 27, error: request (9902 tokens) exceeds the available context size (8192 tokens), try increasing it
+7.02.019.519 I slot      release: id  3 | task 27 | stop processing: n_tokens = 0, truncated = 0
+7.02.019.560 W srv          stop: cancel task, id_task = 27
+7.08.817.840 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = 1930503661
+7.08.818.373 I slot launch_slot_: id  0 | task 30 | processing task, is_child = 0
+7.08.818.395 E srv    send_error: task id = 30, error: request (9902 tokens) exceeds the available context size (8192 tokens), try increasing it
+7.08.818.402 I slot      release: id  0 | task 30 | stop processing: n_tokens = 0, truncated = 0
+7.08.818.421 W srv          stop: cancel task, id_task = 30
+
+## Log de la API de control dentro del invitado (/var/log/control-api.log)
+{"stdout":"/bootstrap/api_server.py:429: DeprecationWarning: \n        on_event is deprecated, use lifespan dependencies instead.\n\n        Read more about it in the\n        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).\n        \n  @app.on_event(\"startup\")\nINFO:     Started server process [1357]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://0.0.0.0:7080 (Press CTRL+C to quit)\nINFO:     127.0.0.1:55274 - \"GET /health HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:39196 - \"GET /health HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:39200 - \"GET /health HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:39204 - \"POST /vm/exec HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:39216 - \"POST /vm/exec HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:39226 - \"POST /vm/exec HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:48176 - \"POST /agent/config HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:50644 - \"POST /agent/start HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:50652 - \"GET /agent/log?lines=60 HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:51820 - \"GET /agent/log?lines=60 HTTP/1.1\" 200 OK\n","stderr":"","exitCode":0,"timedOut":false}
+## Últimas 40 líneas del log del agente
+{"log":"   📋 Details: {'code': 400, 'message': 'request (9902 tokens) exceeds the available context size (8192 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 9902, 'n_ctx': 8192}\n   ⏱️  Elapsed: 0.25s  Context: 2 msgs, ~3,261 tokens\n⚠️  Context length exceeded, but provider did not report a max context length; keeping context_length at 8,192 tokens and compressing.\n🗜️ Context too large (~3,261 tokens) — compressing (1/3)...\n❌ Context length exceeded and cannot compress further.\n   💡 The conversation has accumulated too much content. Try /new to start fresh, or /compress to manually trigger compression.\n2026-12-16 17:43:30,547 ERROR agent.conversation_loop: Context length exceeded: 36 tokens. Cannot compress further.\n2026-12-16 17:43:36,994 ERROR agent.chat_completion_helpers: Streaming failed before delivery: Error code: 400 - {'error': {'code': 400, 'message': 'request (9902 tokens) exceeds the available context size (8192 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 9902, 'n_ctx': 8192}}\nTraceback (most recent call last):\n  File \"/usr/lib/python3.11/site-packages/agent/chat_completion_helpers.py\", line 3180, in _call\n    self.result[\"response\"] = _with_stream_emitters(\n                              ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/agent/chat_completion_helpers.py\", line 2238, in _with_stream_emitters\n    response = run()\n               ^^^^^\n  File \"/usr/lib/python3.11/site-packages/agent/chat_completion_helpers.py\", line 3181, in <lambda>\n    self.agent, lambda: self._call_wire(stream_attempt_id))\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/agent/chat_completion_helpers.py\", line 3157, in _call_wire\n    return self._call_chat_completions(stream_attempt_id)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/agent/chat_completion_helpers.py\", line 2754, in _call_chat_completions\n    stream = self._set_managed_stream(relay_llm.stream(self.api_kwargs, _open_stream,\n                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/agent/relay_llm.py\", line 297, in __init__\n    self._start_unmanaged(request)\n  File \"/usr/lib/python3.11/site-packages/agent/relay_llm.py\", line 303, in _start_unmanaged\n    raw_stream = self._stream_factory(request)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/agent/chat_completion_helpers.py\", line 2745, in _open_stream\n    return self._open_chat_stream({**next_api_kwargs, \"stream\": True, \"timeout\": timeout})\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/agent/chat_completion_helpers.py\", line 2681, in _open_chat_stream\n    return request_client.chat.completions.create(**stream_kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/openai/_utils/_utils.py\", line 286, in wrapper\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/openai/resources/chat/completions/completions.py\", line 1204, in create\n    return self._post(\n           ^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/openai/_base_client.py\", line 1297, in post\n    return cast(ResponseT, self.request(cast_to, opts, stream=stream, stream_cls=stream_cls))\n                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/openai/_base_client.py\", line 1070, in request\n    raise self._make_status_error_from_response(err.response) from None\nopenai.BadRequestError: Error code: 400 - {'error': {'code': 400, 'message': 'request (9902 tokens) exceeds the available context size (8192 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 9902, 'n_ctx': 8192}}\n2026-12-16 17:43:37,156 WARNING agent.conversation_loop: API call failed (attempt 1/3) error_type=BadRequestError thread=asyncio_2:281473060985256 provider=custom base_url=http://10.0.2.2:8765/v1 model=local summary=HTTP 400: request (9902 tokens) exceeds the available context size (8192 tokens), try increasing it\n🗜️ Compacting context — summarizing earlier conversation so I can continue...\n⚠️  API call failed (attempt 1/3): BadRequestError [HTTP 400]\n   🔌 Provider: custom  Model: local\n   🌐 Endpoint: http://10.0.2.2:8765/v1\n   📝 Error: HTTP 400: request (9902 tokens) exceeds the available context size (8192 tokens), try increasing it\n   📋 Details: {'code': 400, 'message': 'request (9902 tokens) exceeds the available context size (8192 tokens), try increasing it', 'type': 'exceed_context_size_error', 'n_prompt_tokens': 9902, 'n_ctx': 8192}\n   ⏱️  Elapsed: 0.29s  Context: 2 msgs, ~3,261 tokens\n⚠️  Context length exceeded, but provider did not report a max context length; keeping context_length at 8,192 tokens and compressing.\n🗜️ Context too large (~3,261 tokens) — compressing (1/3)...\n❌ Context length exceeded and cannot compress further.\n   💡 The conversation has accumulated too much content. Try /new to start fresh, or /compress to manually trigger compression.\n2026-12-16 17:43:37,396 ERROR agent.conversation_loop: Context length exceeded: 36 tokens. Cannot compress further."}
+## Últimas 40 líneas del arranque de QEMU
+
+ * /proc is already mounted
+ * Mounting /run ... [ ok ]
+ * /run/openrc: creating directory
+ * /run/lock: creating directory
+ * /run/lock: correcting owner
+ * Caching service dependencies ... [ ok ]
+ * Remounting /dev according to fstab ... [ ok ]
+ * Mounting /dev/mqueue ... [ ok ]
+ * Loading modules ...modprobe: can't change directory to '/lib/modules': No such file or directory
+modprobe: can't change directory to '/lib/modules': No such file or directory
+ [ ok ]
+ * Checking local filesystems  ... [ ok ]
+ * Remounting filesystems ... [ ok ]
+ * Mounting local filesystems ... [ ok ]
+ * Configuring kernel parameters ...sysctl: cannot stat /proc/sys/net/ipv6/conf/all/accept_redirects: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/accept_source_route: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/use_tempaddr: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/use_tempaddr: No such file or directory
+ [ ok ]
+ * Migrating /var/lock to /run/lock ... [ ok ]
+ * Creating user login records ... [ ok ]
+ * Setting hostname ... [ ok ]
+ * Setting system clock using the hardware clock [UTC] ... [ ok ]
+ * Starting busybox syslog ... [ ok ]
+ * Starting networking ... *   lo ... [ ok ]
+ *   eth0 ... [ ok ]
+ * Starting Hermes guest services ...=== Hermes Android Linux guest bootstrap ===
+token received from the kernel command line
+agent config prepared (api_server on 0.0.0.0:8642)
+The filesystem is already 1572864 (4k) blocks long.  Nothing to do!
+
+[ready] root filesystem 5960 MB, 5476 MB free
+starting the control API on 0.0.0.0:7080
+agent started (pid 1362)
+[ready] control-api
+[ready] agent (port 8642 after 19s)
+=== bootstrap complete ===
+ [ ok ]
+qemu-system-aarch64: terminating on signal 15 from pid 7783 (bash)
+
+## Eslabón 1: modelo en el host
+{"models":[{"name":"/tmp/modelo.gguf","model":"/tmp/modelo.gguf","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization_level":""}}],"object":"list","data":[{"id":"/tmp/modelo.gguf","aliases":["/tmp/modelo.gguf"],"tags":[],"object":"model","architecture":{"input_modalities":["text"],"output_modalities":["text"]},"created":1797442931,"owned_by":"llamacpp","meta":{"vocab_type":2,"n_vocab":151936,"n_ctx":8192,"n_ctx_train":40960,"n_embd":1024,"n_params":596049920,"size":390753280,"ftype":"Q4_K - Medium"}}]}
+## Eslabón 2: el invitado alcanza el modelo
+{"stdout":"{\"choices\":[{\"finish_reason\":\"length\",\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning_content\":\"Okay, the user said \\\"Di hola\\\" which is in Spanish\"}}],\"created\":1797442932,\"model\":\"/tmp/modelo.gguf\",\"system_fingerprint\":\"b1-95c3a09\",\"object\":\"chat.completion\",\"usage\":{\"completion_tokens\":16,\"prompt_tokens\":11,\"total_tokens\":27,\"prompt_tokens_details\":{\"cached_tokens\":0}},\"id\":\"chatcmpl-RVjxyGfI9CrP3eR0rCEtnRVczO5pDkMl\",\"timings\":{\"cache_n\":0,\"prompt_n\":11,\"prompt_ms\":180.46,\"prompt_per_token_ms\":16.405454545454546,\"prompt_per_second\":60.955336362628834,\"predicted_n\":16,\"predicted_ms\":578.969,\"predicted_per_token_ms\":38.59793333333334,\"predicted_per_second\":25.908122887408478}}","stderr":"","exitCode":0,"timedOut":false}
+## Línea de kernel usada
+console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797442900 quiet
+
+## Información de las imágenes
+--- base.qcow2 ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+--- copia que se arrancó ---
+image: /tmp/tmp.RhUl7Ya3tl/disco.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 189 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+--- imagen-info.txt (tabla de particiones y sistema de archivos) ---
+== imagen-info 2026-12-16T17:40:06Z ==
+--- qemu-img info del base.qcow2 ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+--- tamaño del archivo ---
+/home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2 178257920 bytes
+--- tabla de particiones (sfdisk -d) ---
+sfdisk: /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/base.raw: does not contain a recognized partition table
+--- fdisk -l ---
+Disk /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/base.raw: 6 GiB, 6442450944 bytes, 12582912 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+--- tipo de sistema de archivos (blkid -p) ---
+/tmp/tmp.J4f7vLvnby/hermes-android/.image-build/base.raw: LABEL="hermes-root" UUID="02f263bc-010f-4309-b5ab-6aa4a29575d3" VERSION="1.0" FSBLOCKSIZE="4096" BLOCK_SIZE="4096" FSLASTBLOCK="1572864" FSSIZE="6442450944" TYPE="ext4" USAGE="filesystem"
+--- cabecera ext4 (dumpe2fs -h) ---
+dumpe2fs 1.47.2 (1-Jan-2025)
+Filesystem volume name:   hermes-root
+Last mounted on:          <not available>
+Filesystem UUID:          02f263bc-010f-4309-b5ab-6aa4a29575d3
+Filesystem magic number:  0xEF53
+Filesystem revision #:    1 (dynamic)
+Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
+Filesystem flags:         signed_directory_hash 
+Default mount options:    user_xattr acl
+Filesystem state:         clean
+Errors behavior:          Continue
+Filesystem OS type:       Linux
+Inode count:              393216
+Block count:              1572864
+Reserved block count:     0
+Overhead clusters:        47208
+Free blocks:              1405891
+Free inodes:              372647
+First block:              0
+Block size:               4096
+Fragment size:            4096
+Group descriptor size:    64
+Reserved GDT blocks:      767
+Blocks per group:         32768
+Fragments per group:      32768
+Inodes per group:         8192
+Inode blocks per group:   512
+Flex block group size:    16
+Filesystem created:       Wed Dec 16 17:39:47 2026
+
+## Entorno donde corrió
+carpeta del script: /home/runner/work/ia-local/ia-local/final/android
+carpeta de assets: /home/runner/work/ia-local/ia-local/final/android/assets
+usuario: runner uid: 1001
+directorio actual: /home/runner/work/ia-local/ia-local
+qemu-system-aarch64: /usr/bin/qemu-system-aarch64
+qemu-img: /usr/bin/qemu-img
+curl: /usr/bin/curl
+permiso del script: -rw-r--r-- 1 runner runner 16251 Dec 16 17:10 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh
+archivos en assets:
+total 190884
+-rw-r--r-- 1 runner runner        96 Dec 16 17:40 arranque.conf
+-rw-r--r-- 1 runner runner 178257920 Dec 16 17:40 base.qcow2
+-rw-r--r-- 1 runner runner   8710605 Dec 16 17:40 initramfs-virt
+drwxr-xr-x 2 runner runner      4096 Dec 16 17:41 modelo
+-rw-r--r-- 1 runner runner   8483328 Dec 16 17:40 vmlinuz-virt
+
+## Salida completa del script
+== comprobaciones previas ==
+pwd: /home/runner/work/ia-local/ia-local
+script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 16251 Dec 16 17:10 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+tope global: 840s
+assets: /home/runner/work/ia-local/ia-local/final/android/assets
+total 190884
+-rw-r--r-- 1 runner runner        96 Dec 16 17:40 arranque.conf
+-rw-r--r-- 1 runner runner 178257920 Dec 16 17:40 base.qcow2
+-rw-r--r-- 1 runner runner   8710605 Dec 16 17:40 initramfs-virt
+drwxr-xr-x 2 runner runner      4096 Dec 16 17:41 modelo
+-rw-r--r-- 1 runner runner   8483328 Dec 16 17:40 vmlinuz-virt
+== cómo se va a arrancar ==
+ROOT_DEV=/dev/vda ROOT_FSTYPE=ext4
+línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797442900 quiet
+# cómo arrancar el disco que viene en assets/
+ROOT_DEV=/dev/vda
+ROOT_FSTYPE=ext4
+PARTICIONES=0
+--- qemu-img info del disco ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+== arrancando el invitado ==
+--- copia del disco ---
+image: /tmp/tmp.RhUl7Ya3tl/disco.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+esperando la API de control en 127.0.0.1:17080 (presupuesto 300s)
+control arriba a los 26s
+{"status":"ok","agent":"stopped","agentPort":8642,"script":true}
+versión: {"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
+== eslabón 1: el modelo del host en http://127.0.0.1:8765/v1 ==
+{"models":[{"name":"/tmp/modelo.gguf","model":"/tmp/modelo.gguf","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization
+== eslabón 2: el invitado llega a http://10.0.2.2:8765/v1 ==
+{"stdout":"{\"choices\":[{\"finish_reason\":\"length\",\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning_content\":\"Okay, the user said \\\"Di hola\\\" which is in Spanish\"}}],\"created\":1797442932,\"model\":\"/tmp/modelo.gguf\",\"system_fingerprint\":\"b1-95c3a09\",\"object\":\"chat.completion\",\"usage\":{\"completion_tokens\":16,\"prompt_tokens\":11,\"total_tokens\":27,\"prompt_tokens_details\":{\"cached_tokens\":0}},\"id\":\"chatcmpl-RVjxyGfI9CrP3eR0rCEtnRVczO5pDkMl\",\"timings\":{\"cache_n\":0,\"prompt_n\":11,\"prompt_ms\":180.46,\"prompt_per_token_ms\":16.405454545454546,\"prompt_per_second\":60.955336362628834,\"predicted_n\":16,\"predicted_ms\":578.969,\"predicted_per_token_ms\":38.59793333333334,\"predicted_per_second\":25.908122887408478}}","stderr":"","exitCode":0,"timedOut":false}
+eslabón 2 OK: el invitado recibió una respuesta del modelo
+piso de contexto dentro del invitado: {"stdout":"MINIMUM_CONTEXT_LENGTH = 8_192\n","stderr":"","exitCode":0,"timedOut":false}
+== apuntando Hermes al modelo del teléfono ==
+{"ok":true,"env":[],"settings":["model.provider","model.base_url","model.default","model.api_key","model.context_length"],"restartRequired":true}
+== arrancando el agente ==
+{"ok":true,"started":false,"portOpen":true}
+esperando el puerto del agente en 127.0.0.1:18642 (presupuesto 300s)
+agente arriba a los 73s
+== intento 1 de 3: preguntándole a Hermes (hasta 240s) ==
+----- respuesta cruda (intento 1) -----
+{"id": "chatcmpl-0865466b2bdd465791069a5b24b52", "object": "chat.completion", "created": 1797442973, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "Context length exceeded (36 tokens). Cannot compress further."}, "finish_reason": "error"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}, "hermes": {"completed": false, "partial": true, "failed": true, "error": "Context length exceeded (36 tokens). Cannot compress further.", "error_code": "agent_error"}}
+
+---------------------------------------------
+intento 1: la respuesta no trae la palabra esperada (cuatro)
+== intento 2 de 3: preguntándole a Hermes (hasta 240s) ==
+----- respuesta cruda (intento 2) -----
+{"id": "chatcmpl-689266f4120a4b70b874aef5d155b", "object": "chat.completion", "created": 1797443008, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "Context length exceeded (36 tokens). Cannot compress further."}, "finish_reason": "error"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}, "hermes": {"completed": false, "partial": true, "failed": true, "error": "Context length exceeded (36 tokens). Cannot compress further.", "error_code": "agent_error"}}
+
+---------------------------------------------
+intento 2: la respuesta no trae la palabra esperada (cuatro)
+== intento 3 de 3: preguntándole a Hermes (hasta 240s) ==
+----- respuesta cruda (intento 3) -----
+{"id": "chatcmpl-4bac5ec9f5e54805a09a237226ba5", "object": "chat.completion", "created": 1797443015, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "Context length exceeded (36 tokens). Cannot compress further."}, "finish_reason": "error"}], "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}, "hermes": {"completed": false, "partial": true, "failed": true, "error": "Context length exceeded (36 tokens). Cannot compress further.", "error_code": "agent_error"}}
+
+---------------------------------------------
+intento 3: la respuesta no trae la palabra esperada (cuatro)
+
+## Compilación y firma
+paso de la llave: skipped
+paso del entorno: failure
+paso de compilar: skipped
+paso de verificar el APK: success
+paso de publicar: skipped
+
+(no hubo compilación)
+
+## Verificación del APK (librerías que pide el invitado)
+== verificacion del APK ==
+unzip:  cannot find or open /home/runner/work/ia-local/ia-local/HermesLocal.apk, /home/runner/work/ia-local/ia-local/HermesLocal.apk.zip or /home/runner/work/ia-local/ia-local/HermesLocal.apk.ZIP.
+FALLA: no pude abrir el APK
+
+== proveedor del informe dentro del APK (manifiesto) ==
+
+== clase del proveedor dentro del dex ==
+exit=0
+
+(no hubo paso de llave)

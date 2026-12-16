@@ -1,11 +1,15 @@
 sudo: preserving the entire environment is not supported, '-E' is ignored
 1/4 receta del invitado (MIT, romeomile/Hermes-Android-Linux)
 Cloning into 'hermes-android'...
+From https://github.com/romeomile/Hermes-Android-Linux
+ * branch            b1bcdc9e4ea779380c4539abeeed761aa9c3c5ba -> FETCH_HEAD
    commit b1bcdc9e4ea779380c4539abeeed761aa9c3c5ba Mon Nov 2 20:38:58 2026 +0300
+2a/4 bajar el piso de contexto DENTRO de la imagen (antes de empaquetarla)
+   receta parcheada: el piso se escribe en la imagen antes de empaquetarla
 2/4 construir el disco con Hermes dentro (tarda)
 
 === 1/10 Fetch Alpine 3.19.1 aarch64 minirootfs ===
-/tmp/tmp.dAhH0BA9va/hermes-android/.image-build/alpine-minirootfs.tar.gz: OK
+/tmp/tmp.J4f7vLvnby/hermes-android/.image-build/alpine-minirootfs.tar.gz: OK
 
 === 2/10 Unpack the root filesystem ===
 
@@ -110,7 +114,7 @@ Executing ca-certificates-20261020-r0.trigger
 OK: 167 MiB in 98 packages
 
 === 5/10 Fetch Hermes Agent v2026.9.14 and build the dashboard SPA on the host ===
-Cloning into '/tmp/tmp.dAhH0BA9va/hermes-android/.image-build/hermes-src'...
+Cloning into '/tmp/tmp.J4f7vLvnby/hermes-android/.image-build/hermes-src'...
 warning: refs/tags/v2026.9.14 7a963716b81be13ba513d4f127633b7da493aff2 is not a commit!
 Note: switching to '345cd2b057a452236de401d3534b8502a7465e8d'.
 
@@ -129,8 +133,7 @@ Or undo this operation with:
 
 Turn off this advice by setting config variable advice.detachedHead to false
 
-Updating files:  94% (12372/13048)Updating files:  95% (12396/13048)Updating files:  96% (12527/13048)Updating files:  97% (12657/13048)Updating files:  98% (12788/13048)Updating files:  99% (12918/13048)Updating files: 100% (13048/13048)Updating files: 100% (13048/13048), done.
-source: /tmp/tmp.dAhH0BA9va/hermes-android/.image-build/hermes-src
+source: /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/hermes-src
 source version: 0.21.3 (tag v2026.9.14, 345cd2b057a452236de401d3534b8502a7465e8d)
 
 > hermes-agent@1.0.0 postinstall
@@ -138,7 +141,7 @@ source version: 0.21.3 (tag v2026.9.14, 345cd2b057a452236de401d3534b8502a7465e8d
 
 ✅ Node dependencies installed. Run: python run_agent.py --help
 
-added 454 packages in 12s
+added 454 packages in 7s
 npm notice
 npm notice New major version of npm available! 11.19.1 -> 12.2.3
 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
@@ -206,19 +209,19 @@ computing gzip size...
 ../hermes_cli/web_dist/assets/i18n-CfrcXWZk.js                        483.82 kB │ gzip: 143.14 kB
 
 [33m[PLUGIN_TIMINGS] [0mYour build spent significant time in plugins. Here is a breakdown:
-  - @rolldown/plugin-babel (90%)
-  - @tailwindcss/vite:generate:build (5%)
+  - @rolldown/plugin-babel (91%)
+  - @tailwindcss/vite:generate:build (4%)
 See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
 
-✓ built in 7.33s
-SPA ready: /tmp/tmp.dAhH0BA9va/hermes-android/.image-build/hermes-src/hermes_cli/web_dist (3.2M)
+✓ built in 4.90s
+SPA ready: /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/hermes-src/hermes_cli/web_dist (3.2M)
 
 > hermes-agent@1.0.0 postinstall
 > echo '✅ Node dependencies installed. Run: python run_agent.py --help'
 
 ✅ Node dependencies installed. Run: python run_agent.py --help
 
-added 58 packages in 4s
+added 58 packages in 2s
 
 > hermes-tui@0.0.1 build:ink
 > npm run build --prefix packages/hermes-ink
@@ -230,7 +233,7 @@ added 58 packages in 4s
 
   dist/entry-exports.js  453.7kb
 
-⚡ Done in 53ms
+⚡ Done in 31ms
 
 > hermes-tui@0.0.1 build
 > node scripts/build.mjs
@@ -238,9 +241,9 @@ added 58 packages in 4s
 
   dist/entry.js  3.6mb ⚠️
 
-⚡ Done in 399ms
-built /tmp/tmp.dAhH0BA9va/hermes-android/.image-build/hermes-src/ui-tui/dist/entry.js
-TUI bundle ready: /tmp/tmp.dAhH0BA9va/hermes-android/.image-build/hermes-src/ui-tui/dist/entry.js (3.6M)
+⚡ Done in 247ms
+built /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/hermes-src/ui-tui/dist/entry.js
+TUI bundle ready: /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/hermes-src/ui-tui/dist/entry.js (3.6M)
 
 === 6/10 Resolve the runtime wheels for musl/aarch64 on the host ===
 Processing ./hermes-android/.image-build/hermes-src
@@ -384,28 +387,28 @@ Collecting tzdata (from python-dateutil->croniter==6.0.0->hermes-agent==0.21.3)
 Downloading certifi-2026.5.20-py3-none-any.whl (134 kB)
 Downloading croniter-6.0.0-py2.py3-none-any.whl (25 kB)
 Downloading cryptography-50.0.0-cp311-abi3-musllinux_1_2_aarch64.whl (4.9 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.9/4.9 MB 125.7 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.9/4.9 MB 58.1 MB/s eta 0:00:00
 Downloading fire-0.7.1-py3-none-any.whl (115 kB)
 Downloading firecrawl_anydoc-0.2.4-cp310-abi3-musllinux_1_2_aarch64.whl (3.4 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.4/3.4 MB 145.3 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.4/3.4 MB 59.7 MB/s eta 0:00:00
 Downloading httpx-0.28.1-py3-none-any.whl (73 kB)
 Downloading jinja2-3.1.6-py3-none-any.whl (134 kB)
 Downloading markdown-3.10.2-py3-none-any.whl (108 kB)
 Downloading openai-2.24.0-py3-none-any.whl (1.1 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.1/1.1 MB 223.5 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.1/1.1 MB 94.4 MB/s eta 0:00:00
 Downloading pydantic-2.13.4-py3-none-any.whl (472 kB)
 Downloading packaging-26.0-py3-none-any.whl (74 kB)
 Downloading pathspec-1.1.1-py3-none-any.whl (57 kB)
 Downloading pillow-12.3.0-cp311-cp311-musllinux_1_2_aarch64.whl (6.3 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.3/6.3 MB 159.0 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 6.3/6.3 MB 62.6 MB/s eta 0:00:00
 Downloading prompt_toolkit-3.0.52-py3-none-any.whl (391 kB)
 Downloading psutil-7.2.2-cp36-abi3-musllinux_1_2_aarch64.whl (148 kB)
 Downloading pydantic_core-2.46.4-cp311-cp311-musllinux_1_1_aarch64.whl (2.2 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.2/2.2 MB 195.2 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.2/2.2 MB 51.5 MB/s eta 0:00:00
 Downloading pyjwt-2.13.0-py3-none-any.whl (31 kB)
 Downloading python_dotenv-1.2.2-py3-none-any.whl (22 kB)
 Downloading pyyaml-6.0.3-cp311-cp311-musllinux_1_2_aarch64.whl (767 kB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 767.5/767.5 kB 159.3 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 767.5/767.5 kB 202.1 MB/s eta 0:00:00
 Downloading requests-2.33.0-py3-none-any.whl (65 kB)
 Downloading rich-14.3.3-py3-none-any.whl (310 kB)
 Downloading ruamel_yaml-0.18.17-py3-none-any.whl (121 kB)
@@ -420,12 +423,12 @@ Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
 Downloading idna-3.22-py3-none-any.whl (70 kB)
 Downloading jiter-0.19.0-cp311-cp311-musllinux_1_1_aarch64.whl (481 kB)
 Downloading nemo_relay-0.8.4-cp311-abi3-musllinux_1_2_aarch64.whl (11.3 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 11.3/11.3 MB 165.0 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 11.3/11.3 MB 70.5 MB/s eta 0:00:00
 Downloading pillow_heif-1.8.1-cp311-cp311-musllinux_1_2_aarch64.whl (7.5 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.5/7.5 MB 145.1 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.5/7.5 MB 63.7 MB/s eta 0:00:00
 Downloading ptyprocess-0.7.0-py2.py3-none-any.whl (13 kB)
 Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 138.0 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 172.9 MB/s eta 0:00:00
 Downloading python_multipart-0.0.34-py3-none-any.whl (32 kB)
 Downloading socksio-1.0.0-py3-none-any.whl (12 kB)
 Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
@@ -443,21 +446,21 @@ Downloading markupsafe-3.0.4-cp311-cp311-musllinux_1_2_aarch64.whl (23 kB)
 Downloading opentelemetry_api-1.46.1-py3-none-any.whl (65 kB)
 Downloading pytz-2026.6-py2.py3-none-any.whl (506 kB)
 Downloading ruamel_yaml_clib-0.2.15-cp311-cp311-musllinux_1_2_aarch64.whl (744 kB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 744.4/744.4 kB 159.8 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 744.4/744.4 kB 180.4 MB/s eta 0:00:00
 Downloading starlette-1.10.0-py3-none-any.whl (80 kB)
 Downloading tqdm-4.70.2-py3-none-any.whl (80 kB)
 Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
 Downloading uvloop-0.24.0-cp311-cp311-musllinux_1_2_aarch64.whl (3.8 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.8/3.8 MB 261.0 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.8/3.8 MB 85.5 MB/s eta 0:00:00
 Downloading watchfiles-1.3.0-cp310-abi3-musllinux_1_1_aarch64.whl (632 kB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 632.5/632.5 kB 145.9 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 632.5/632.5 kB 159.0 MB/s eta 0:00:00
 Downloading pycparser-3.12-py3-none-any.whl (62 kB)
 Downloading python_dateutil-4.0.0-py3-none-any.whl (92 kB)
 Downloading sniffio-1.3.1-py3-none-any.whl (10 kB)
 Downloading termcolor-3.4.0-py3-none-any.whl (11 kB)
 Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
 Downloading wcwidth-0.9.6-cp310-abi3-musllinux_1_2_aarch64.whl (837 kB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 838.0/838.0 kB 174.6 MB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 838.0/838.0 kB 3.7 MB/s eta 0:00:00
 Saved ./hermes-android/.image-build/wheels/certifi-2026.5.20-py3-none-any.whl
 Saved ./hermes-android/.image-build/wheels/croniter-6.0.0-py2.py3-none-any.whl
 Saved ./hermes-android/.image-build/wheels/cryptography-50.0.0-cp311-abi3-musllinux_1_2_aarch64.whl
@@ -542,9 +545,9 @@ Collecting propcache>=0.2.0 (from aiohttp)
 Collecting yarl<2.0,>=1.25.1 (from aiohttp)
   Downloading yarl-1.25.1-cp311-cp311-musllinux_1_2_aarch64.whl.metadata (111 kB)
 Collecting idna>=2.0 (from yarl<2.0,>=1.25.1->aiohttp)
-  File was already downloaded /tmp/tmp.dAhH0BA9va/hermes-android/.image-build/wheels/idna-3.22-py3-none-any.whl
+  File was already downloaded /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/wheels/idna-3.22-py3-none-any.whl
 Downloading aiohttp-3.14.5-cp311-cp311-musllinux_1_2_aarch64.whl (1.9 MB)
-   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.9/1.9 MB 489.3 kB/s eta 0:00:00
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.9/1.9 MB 39.3 MB/s eta 0:00:00
 Downloading multidict-7.3.0-cp311-cp311-musllinux_1_2_aarch64.whl (523 kB)
 Downloading yarl-1.25.1-cp311-cp311-musllinux_1_2_aarch64.whl (116 kB)
 Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl (15 kB)
@@ -673,7 +676,7 @@ Processing /wheels/tzdata-2026.6-py2.py3-none-any.whl (from python-dateutil->cro
 Building wheels for collected packages: hermes-agent
   Building wheel for hermes-agent (pyproject.toml): started
   Building wheel for hermes-agent (pyproject.toml): finished with status 'done'
-  Created wheel for hermes-agent: filename=hermes_agent-0.21.3-py3-none-any.whl size=10834970 sha256=a7910e366486af8e670be3342a9690a7cf0b606b4c488a475d595898cae3f1a9
+  Created wheel for hermes-agent: filename=hermes_agent-0.21.3-py3-none-any.whl size=10834970 sha256=790128ca645c505963303729729ec193b631774722c4ee776c5bc3901e4f78e2
   Stored in directory: /root/.cache/pip/wheels/85/cf/ff/c2fad68daed5bacc4ec8a37acebd7d5534652b4ed0196e1aa8
 Successfully built hermes-agent
 Installing collected packages: pytz, ptyprocess, websockets, wcwidth, uvloop, urllib3, tzdata, typing-extensions, tqdm, termcolor, tenacity, socksio, snowballstemmer, sniffio, ruamel.yaml.clib, pyyaml, python-multipart, python-dotenv, PyJWT, pygments, pycparser, psutil, Pillow, pathspec, packaging, nemo-relay, mdurl, MarkupSafe, Markdown, jiter, idna, httptools, h11, firecrawl-anydoc, distro, click, charset_normalizer, certifi, annotated-types, annotated-doc, uvicorn, typing-inspection, ruamel.yaml, requests, python-dateutil, pydantic-core, prompt_toolkit, pillow-heif, opentelemetry-api, markdown-it-py, jinja2, httpcore, fire, cffi, anyio, watchfiles, starlette, rich, pydantic, httpx, cryptography, croniter, openai, fastapi, hermes-agent
@@ -697,6 +700,10 @@ Requirement already satisfied: idna>=2.0 in /usr/lib/python3.11/site-packages (f
 Installing collected packages: propcache, multidict, frozenlist, attrs, aiohappyeyeballs, yarl, aiosignal, aiohttp
 Successfully installed aiohappyeyeballs-2.7.1 aiohttp-3.14.5 aiosignal-1.4.0 attrs-26.1.0 frozenlist-1.8.0 multidict-7.3.0 propcache-0.5.4 yarl-1.25.1
 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+piso de contexto: /usr/lib/python3.11/site-packages/agent/model_metadata.py
+318:MINIMUM_CONTEXT_LENGTH = 64_000
+318:MINIMUM_CONTEXT_LENGTH = 8_192
+8192
 aiohttp 3.14.5
 aiohttp import OK
 installed package root: /usr/lib/python3.11/site-packages
@@ -725,9 +732,9 @@ host-path check OK: no build-host path in the guest tree
 
 === 10/10 Pack the disk (ext4 -> qcow2 -> gzip) ===
 
-guest image: /tmp/tmp.dAhH0BA9va/hermes-android/app/src/main/assets/vm/base.qcow2.gz (168M)
-sha256: 2fa2194892a81dab679d75c0209e5926034590465b889c5658529f945753e4d3
-image: /tmp/tmp.dAhH0BA9va/hermes-android/.image-build/base.qcow2
+guest image: /tmp/tmp.J4f7vLvnby/hermes-android/app/src/main/assets/vm/base.qcow2.gz (168M)
+sha256: b0b3f078265d7af76687a75982e136c0cf8164e525841478d46e3df6da75cefd
+image: /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/base.qcow2
 file format: qcow2
 virtual size: 6 GiB (6442450944 bytes)
 disk size: 170 MiB
@@ -740,13 +747,13 @@ Format specific information:
     corrupt: false
     extended l2: false
 Child node '/file':
-    filename: /tmp/tmp.dAhH0BA9va/hermes-android/.image-build/base.qcow2
+    filename: /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/base.qcow2
     protocol type: file
     file length: 170 MiB (178257920 bytes)
     disk size: 170 MiB
    disco: 178257920 bytes
    kernel: 8483328 | initramfs: 8710605
-== imagen-info 2026-12-16T16:49:01Z ==
+== imagen-info 2026-12-16T17:40:06Z ==
 --- qemu-img info del base.qcow2 ---
 image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
 file format: qcow2
@@ -768,19 +775,19 @@ Child node '/file':
 --- tamaño del archivo ---
 /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2 178257920 bytes
 --- tabla de particiones (sfdisk -d) ---
-sfdisk: /tmp/tmp.dAhH0BA9va/hermes-android/.image-build/base.raw: does not contain a recognized partition table
+sfdisk: /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/base.raw: does not contain a recognized partition table
 --- fdisk -l ---
-Disk /tmp/tmp.dAhH0BA9va/hermes-android/.image-build/base.raw: 6 GiB, 6442450944 bytes, 12582912 sectors
+Disk /tmp/tmp.J4f7vLvnby/hermes-android/.image-build/base.raw: 6 GiB, 6442450944 bytes, 12582912 sectors
 Units: sectors of 1 * 512 = 512 bytes
 Sector size (logical/physical): 512 bytes / 512 bytes
 I/O size (minimum/optimal): 512 bytes / 512 bytes
 --- tipo de sistema de archivos (blkid -p) ---
-/tmp/tmp.dAhH0BA9va/hermes-android/.image-build/base.raw: LABEL="hermes-root" UUID="9dfdc421-9434-4047-b0b7-7ee42f1d2530" VERSION="1.0" FSBLOCKSIZE="4096" BLOCK_SIZE="4096" FSLASTBLOCK="1572864" FSSIZE="6442450944" TYPE="ext4" USAGE="filesystem"
+/tmp/tmp.J4f7vLvnby/hermes-android/.image-build/base.raw: LABEL="hermes-root" UUID="02f263bc-010f-4309-b5ab-6aa4a29575d3" VERSION="1.0" FSBLOCKSIZE="4096" BLOCK_SIZE="4096" FSLASTBLOCK="1572864" FSSIZE="6442450944" TYPE="ext4" USAGE="filesystem"
 --- cabecera ext4 (dumpe2fs -h) ---
 dumpe2fs 1.47.2 (1-Jan-2025)
 Filesystem volume name:   hermes-root
 Last mounted on:          <not available>
-Filesystem UUID:          9dfdc421-9434-4047-b0b7-7ee42f1d2530
+Filesystem UUID:          02f263bc-010f-4309-b5ab-6aa4a29575d3
 Filesystem magic number:  0xEF53
 Filesystem revision #:    1 (dynamic)
 Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
@@ -805,10 +812,12 @@ Fragments per group:      32768
 Inodes per group:         8192
 Inode blocks per group:   512
 Flex block group size:    16
-Filesystem created:       Wed Dec 16 16:48:39 2026
+Filesystem created:       Wed Dec 16 17:39:47 2026
 Last mount time:          n/a
 --- tamaño del raw ---
-/tmp/tmp.dAhH0BA9va/hermes-android/.image-build/base.raw 6442450944 bytes
+/tmp/tmp.J4f7vLvnby/hermes-android/.image-build/base.raw 6442450944 bytes
+2c/4 comprobar que el piso quedo DENTRO del disco empaquetado
+   piso en la imagen: /usr/lib/python3.11/site-packages/agent/model_metadata.py: MINIMUM_CONTEXT_LENGTH = 8_192  (OK)
    arranque: # cómo arrancar el disco que viene en assets/ ROOT_DEV=/dev/vda ROOT_FSTYPE=ext4 PARTICIONES=0 
 3/4 índice de paquetes de Termux
 4/4 QEMU y sus dependencias (solo las que usa el binario)
