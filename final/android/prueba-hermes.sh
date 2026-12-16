@@ -24,7 +24,9 @@ QPID=""
 TRAB=""
 FASE="inicio"
 MOTIVO=""
-PREGUNTA="Di en una sola frase quien eres."
+PREGUNTA="¿Cuanto es 2+2? Responde solo con el resultado, en letras, sin nada mas."
+PALABRA="cuatro"        # la respuesta tiene que traerla; cualquier 200 no basta
+INTENTO=0
 APPEND=""           # se arma más abajo; el diagnóstico lo puede necesitar antes
 ROOT_DEV=/dev/vda
 ROOT_FSTYPE=ext4
@@ -59,6 +61,7 @@ diagnostico() {
         echo
         echo "## Pregunta"
         echo "$PREGUNTA"
+        echo "palabra esperada en la respuesta: $PALABRA (intentos usados: $INTENTO de 3)"
         echo
         echo "## Respuesta cruda"
         if [ -s "$RESP" ]; then cat "$RESP"; else echo "(vacía)"; fi
@@ -217,22 +220,46 @@ curl -s -m 30 -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/lo
 [ "$arriba" = 1 ] || { MOTIVO="el agente de Hermes no abrió el puerto 8642 (presupuesto 300s)"; terminar 1; }
 
 FASE="pregunta"
-ESPERA=$(restante)
-[ "$ESPERA" -gt 60 ] || ESPERA=60
-echo "== preguntándole a Hermes (hasta ${ESPERA}s) =="
-R=$(curl -s -m "$ESPERA" -X POST "http://127.0.0.1:$AGENTE/v1/chat/completions" \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"$PREGUNTA\"}]}")
-printf '%s' "$R" > "$RESP"
+# El portero viejo daba por buena cualquier respuesta de más de 60 bytes. En la
+# corrida 9 Hermes devolvió "Di quien soy" (un eco de la pregunta) y pasó. Ahora
+# se exige la palabra esperada y se reintenta hasta 3 veces.
+contenido_de() {
+    printf '%s' "$1" | sed -n 's/.*"content"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
+}
+respuesta_ok() {
+    local r="$1" texto=""
+    printf '%s' "$r" | grep -q '"error"' && return 1
+    texto=$(contenido_de "$r" | tr 'A-Z' 'a-z')
+    [ -n "$texto" ] || return 1
+    # un eco de la pregunta trae "2+2": eso no es respuesta
+    printf '%s' "$texto" | grep -q '2+2' && return 1
+    printf '%s' "$texto" | grep -q "$PALABRA" && return 0
+    printf '%s' "$texto" | grep -qE '(^|[^0-9])4([^0-9]|$)' && return 0
+    return 1
+}
+CONTESTADO=0
+while [ "$INTENTO" -lt 3 ]; do
+    INTENTO=$((INTENTO + 1))
+    ESPERA=$(restante)
+    [ "$ESPERA" -gt 60 ] || ESPERA=60
+    [ "$ESPERA" -gt 300 ] && ESPERA=300
+    echo "== intento $INTENTO de 3: preguntándole a Hermes (hasta ${ESPERA}s) =="
+    R=$(curl -s -m "$ESPERA" -X POST "http://127.0.0.1:$AGENTE/v1/chat/completions" \
+      -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+      -d "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"$PREGUNTA\"}]}" || true)
+    printf '%s' "$R" > "$RESP"
+    echo "----- respuesta cruda (intento $INTENTO) -----"
+    printf '%s\n' "$R" | head -c 2000; echo
+    echo "---------------------------------------------"
+    if respuesta_ok "$R"; then CONTESTADO=1; break; fi
+    echo "intento $INTENTO: la respuesta no trae la palabra esperada ($PALABRA)"
+    [ "$INTENTO" -lt 3 ] && sleep 5
+done
 curl -s -m 30 -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/log?lines=60" > "$AGLOG" 2>&1 || true
-echo "----- respuesta cruda -----"
-printf '%s\n' "$R" | head -c 2000; echo
-echo "---------------------------"
-
 LARGO=$(printf '%s' "$R" | wc -c)
-if [ "$LARGO" -gt 60 ] && ! printf '%s' "$R" | grep -q '"error"'; then
-    echo "PRUEBA OK: Hermes contestó ($LARGO bytes) a los $((SECONDS - INICIO))s."
+if [ "$CONTESTADO" = 1 ]; then
+    echo "PRUEBA OK: Hermes contestó la palabra esperada en el intento $INTENTO, a los $((SECONDS - INICIO))s."
     terminar 0
 fi
-MOTIVO="Hermes no contestó: respuesta de $LARGO bytes en $((SECONDS - INICIO))s"
+MOTIVO="Hermes no contestó lo esperado en 3 intentos: la última respuesta (de $LARGO bytes) no trae '$PALABRA'"
 terminar 1
