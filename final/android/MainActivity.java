@@ -306,6 +306,9 @@ public class MainActivity extends Activity {
                 }
             }
 
+            paso("1c. Preparando las librerías de QEMU…");
+            prepararLibs();
+
             paso("2. Arrancando Linux (QEMU)…");
             qemu = lanzarQemu(vm);
 
@@ -379,6 +382,54 @@ public class MainActivity extends Activity {
 
     interface ProgressBarCallback { void avance(long bytes); }
 
+    /** Carpeta de la app donde viven las librerías que Android no extrae solo
+     *  (todo lo que no termina en .so: libz.so.1, libglib-2.0.so.0, ...). */
+    private File carpetaLibs() {
+        File d = new File(getFilesDir(), "libs");
+        if (!d.isDirectory()) d.mkdirs();
+        return d;
+    }
+
+    /** Copia a la app las librerías que vienen en assets/libs y verifica, contra
+     *  las listas que dejó el empaquetado, que no falte ninguna. Sin esto QEMU
+     *  muere con CANNOT LINK ... library "libz.so.1" not found. */
+    private void prepararLibs() throws IOException {
+        File dest = carpetaLibs();
+        String[] nombres = getAssets().list("libs");
+        if (nombres == null || nombres.length == 0) {
+            throw new IOException("el APK no trae librerias en assets/libs");
+        }
+        int copiados = 0;
+        for (String n : nombres) {
+            File f = new File(dest, n);
+            if (f.isFile() && f.length() > 0) continue;
+            copiarAsset("libs/" + n, f, null);
+            copiados++;
+        }
+        log("librerias en " + dest.getPath() + ": " + nombres.length + " archivos (" + copiados + " copiados ahora)");
+        String[] listas = {"necesarias-qemu.txt", "necesarias-llama.txt"};
+        for (String lista : listas) {
+            File l = new File(dest, lista);
+            if (!l.isFile()) { log("no hay lista " + lista + "; sigo sin comprobar esa parte"); continue; }
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(l));
+            try {
+                String linea;
+                int revisadas = 0;
+                while ((linea = r.readLine()) != null) {
+                    linea = linea.trim();
+                    if (linea.length() == 0) continue;
+                    revisadas++;
+                    if (!new File(dest, linea).isFile()) {
+                        throw new IOException("falta la libreria " + linea + " (la pide " + lista + ")");
+                    }
+                }
+                log("comprobadas " + revisadas + " librerias de " + lista + ": todas presentes");
+            } finally {
+                try { r.close(); } catch (IOException ignored) {}
+            }
+        }
+    }
+
     /** Borra restos de copias que se cortaron (el telefono sin espacio, la app
      *  cerrada a media copia). Sin esto un archivo a medias se queda ocupando
      *  espacio para siempre y la app no vuelve a intentarlo. */
@@ -441,7 +492,8 @@ public class MainActivity extends Activity {
         cmd.add("-nographic");
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.directory(vm);
-        pb.environment().put("LD_LIBRARY_PATH", getApplicationInfo().nativeLibraryDir);
+        pb.environment().put("LD_LIBRARY_PATH",
+                carpetaLibs().getAbsolutePath() + ":" + getApplicationInfo().nativeLibraryDir);
         pb.environment().put("TMPDIR", getFilesDir().getAbsolutePath());
         pb.redirectErrorStream(true);
         pb.redirectOutput(new File(vm, "qemu.log"));
@@ -695,7 +747,8 @@ public class MainActivity extends Activity {
                     "--context-shift",
                     "--threads", "4", "--jinja");
             log("ventana real del modelo: " + ctx + " tokens (KV q8_0, con corrimiento de contexto)");
-            pb.environment().put("LD_LIBRARY_PATH", getApplicationInfo().nativeLibraryDir);
+            pb.environment().put("LD_LIBRARY_PATH",
+                    carpetaLibs().getAbsolutePath() + ":" + getApplicationInfo().nativeLibraryDir);
             pb.redirectErrorStream(true);
             pb.redirectOutput(new File(getFilesDir(), "modelo.log"));
             modelo = pb.start();

@@ -127,6 +127,7 @@ for d in debs/*.deb; do n=$(basename "$d" .deb); mkdir -p "x/$n"; (cd "x/$n" && 
 python3 - <<'PY'
 import subprocess, glob, os, shutil, sys
 raiz = os.path.abspath('x')
+
 def dyn(p):
     out = subprocess.run(['readelf', '-d', p], capture_output=True, text=True).stdout
     son, need = None, []
@@ -134,18 +135,21 @@ def dyn(p):
         if 'SONAME' in l: son = l.split('[')[1].rstrip(']')
         if 'NEEDED' in l: need.append(l.split('[')[1].rstrip(']'))
     return son, need
+
 so = {}
 for f in glob.glob(raiz + '/**/*.so*', recursive=True):
     if not os.path.isfile(f) or os.path.islink(f): continue
     so.setdefault(os.path.basename(f), f)
     son, _ = dyn(f)
     if son: so.setdefault(son, f)
+
 cand = glob.glob(raiz + '/**/qemu-system-aarch64', recursive=True)
-if not cand: sys.exit('no encontré el binario de qemu entre los paquetes')
+if not cand: sys.exit('no encontre el binario de qemu entre los paquetes')
 bin_qemu = cand[0]
+
 sistema = {'libc.so','libm.so','libdl.so','liblog.so','libandroid.so','libnativehelper.so',
            'libnativewindow.so','libGLESv2.so','libEGL.so','libOpenSLES.so','libjnigraphics.so',
-           'libvulkan.so'}
+           'libvulkan.so','libstdc++.so'}
 vistos, cola, falta = set(), [bin_qemu], set()
 while cola:
     p = cola.pop()
@@ -156,14 +160,27 @@ while cola:
         f = so.get(n)
         if f: cola.append(f)
         else: falta.add(n)
-if falta: sys.exit('librerías sin resolver: %s' % sorted(falta))
-libs = [p for p in vistos if p != bin_qemu]
+if falta: sys.exit('librerias sin resolver: %s' % sorted(falta))
+
 dest = os.environ['AQUI'] + '/libs'
 os.makedirs(dest, exist_ok=True)
-for p in libs: shutil.copy2(p, os.path.join(dest, os.path.basename(p)))
+# Cada libreria se guarda con su SONAME exacto: es el nombre que el enlazador va
+# a buscar. Nombres como libz.so.1 NO terminan en .so, y Android solo extrae de
+# lib/<abi>/ los que terminan en .so: por eso estas van como assets y la app las
+# copia a su carpeta al arrancar.
+copiadas = []
+for p in vistos:
+    if p == bin_qemu: continue
+    son, _ = dyn(p)
+    nombre = son or os.path.basename(p)
+    shutil.copy2(p, os.path.join(dest, nombre))
+    copiadas.append(nombre)
 shutil.copy2(bin_qemu, os.path.join(dest, 'libqemu.so'))
 for f in glob.glob(dest + '/*'): os.chmod(f, 0o755)
-print('   librerías copiadas: %d' % (len(libs) + 1))
+with open(dest + '/necesarias-qemu.txt', 'w') as f:
+    for n in sorted(copiadas): f.write(n + chr(10))
+print('   librerias copiadas: %d' % (len(copiadas) + 1))
+print('   con nombre versionado (van como assets): %d' % len([n for n in copiadas if not n.endswith('.so')]))
 PY
 
 echo "comprobación final de libs/"

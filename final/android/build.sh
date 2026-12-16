@@ -32,11 +32,31 @@ cp "$AQUI/AndroidManifest.xml" proj/; cp "$AQUI/strings.xml" proj/res/values/
 [ -f "$AQUI/icono/ic_launcher.png" ] && cp "$AQUI/icono/ic_launcher.png" proj/res/mipmap-xxxhdpi/
 if [ -z "$(ls -A "$LIBS" 2>/dev/null)" ]; then
   echo "FALTA lo nativo: la carpeta $LIBS esta vacia."
-  echo "Antes de compilar tiene que correr traer-entorno.sh, que deja ahi las .so de QEMU."
+  echo "Antes de compilar tienen que correr traer-entorno.sh y traer-modelo.sh."
   exit 1
 fi
-cp "$LIBS"/*.so proj/lib/arm64-v8a/
-echo "   librerias nativas: $(ls "$LIBS" | wc -l)"
+# Android solo extrae a nativeLibraryDir los archivos de lib/<abi>/ que terminan
+# en .so. Los ejecutables van ahi (con nombre lib<algo>.so para poder ejecutarse);
+# todo lo demas, incluidas librerias con nombre versionado como libz.so.1, va a
+# assets/libs/ y la app las copia a su carpeta al arrancar.
+mkdir -p proj/assets/libs
+EJECUTABLES="libqemu.so libllama-server.so"
+NATIVAS=0; ASSETS=0
+for f in "$LIBS"/*; do
+  [ -f "$f" ] || continue
+  n=$(basename "$f")
+  case "$n" in
+    necesarias-*.txt) cp "$f" proj/assets/libs/ ;;
+    *)
+      if echo " $EJECUTABLES " | grep -q " $n "; then
+        cp "$f" proj/lib/arm64-v8a/; NATIVAS=$((NATIVAS+1))
+      else
+        cp "$f" proj/assets/libs/; ASSETS=$((ASSETS+1))
+      fi
+      ;;
+  esac
+done
+echo "   ejecutables en lib/: $NATIVAS | librerias como assets: $ASSETS"
 for f in base.qcow2 vmlinuz-virt initramfs-virt; do
   [ -s "$AQUI/assets/$f" ] || { echo "FALTA $AQUI/assets/$f (lo deja traer-entorno.sh)"; exit 1; }
   cp "$AQUI/assets/$f" proj/assets/

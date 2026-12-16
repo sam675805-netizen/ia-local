@@ -87,7 +87,24 @@ propia prueba, y `traer-entorno.sh` decide la línea de arranque mirando la imag
 copia eso, la línea de kernel completa y los resultados en `prueba-hermes.txt`,
 que se sube al repo.
 
-## 13. Ventana de contexto: lo que Hermes pide y lo que el teléfono puede
+## 13. Librerías con nombre versionado (el fallo de hermes-7 en el teléfono)
+En el teléfono, QEMU moría con
+`CANNOT LINK EXECUTABLE libqemu.so: library "libz.so.1" not found`.
+No era una librería ausente: era el empaquetado. Android solo extrae a
+`nativeLibraryDir` los archivos de `lib/<abi>/` que terminan en `.so`, y
+`libqemu.so` pide 13 librerías que no terminan así (`libz.so.1`,
+`libglib-2.0.so.0`, `libzstd.so.1`, `libnettle.so.8`, `libjpeg.so.8`, ...). Esas
+quedaban dentro del APK y nunca eran un archivo real.
+
+Ahora: los dos ejecutables (`libqemu.so`, `libllama-server.so`) van en
+`lib/arm64-v8a/`; todo lo demás va en `assets/libs/` **con su SONAME exacto**, y
+la app las copia a `files/libs/` al arrancar y arranca QEMU con
+`LD_LIBRARY_PATH` apuntando ahí. Además `verificar-apk.sh` revisa el APK ya
+construido y falla si alguna librería que piden los ejecutables no está como
+archivo con el nombre exacto. Esa comprobación va en el workflow antes de
+publicar.
+
+## 14. Ventana de contexto: lo que Hermes pide y lo que el teléfono puede
 Hermes exige que el modelo declare al menos 64.000 tokens de ventana y rechaza
 el modelo si declara menos. Los Qwen3 que ofrecemos declaran
 `max_position_embeddings = 40960`, o sea que su techo real es 40.960 tokens,
@@ -113,7 +130,7 @@ En el teléfono la app elige 32.768 / 16.384 / 8.192 según la RAM libre que ve
 (>4,5 GB, >2,6 GB, menos) y lo apunta en el registro. En el runner de la prueba
 sí se usa 65.536 de verdad.
 
-## 14. Sin su APK de ejemplo ni su imagen publicada
+## 15. Sin su APK de ejemplo ni su imagen publicada
 No se copia nada binario del proyecto original: ni el APK `HermesLinux-1.2.3`,
 ni `base.qcow2` de su release. Solo su receta y sus scripts del invitado, que
 son MIT.
