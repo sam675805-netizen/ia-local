@@ -1,29 +1,158 @@
 # Prueba de Hermes
 
-fecha: 2026-12-16T11:18:51Z
+fecha: 2026-12-16T11:42:08Z
 resultado: FALLÓ (código 1)
-fase donde quedó: arranque
-motivo: el invitado no abrió la API de control (7080) en 300s
-segundos que duró: 303 (tope del script: 840s)
+fase donde quedó: pregunta
+motivo: Hermes no contestó: respuesta de 412 bytes en 123s
+segundos que duró: 124 (tope del script: 840s)
 
 ## Pregunta
 Di en una sola frase quien eres.
 
 ## Respuesta cruda
-(vacía)
-
+{"error": {"message": "Internal server error: Model local has a context window of 8,192 tokens, which is below the minimum 64,000 required by Hermes Agent.  Choose a model with at least 64K context.  If your server reports a window smaller than the model's true window, set model.context_length in config.yaml to the real value (this must be at least 64K).", "type": "server_error", "param": null, "code": null}}
 ## Versión de Hermes dentro del invitado
-(no se pudo leer)
-
+{"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
 ## Últimas 40 líneas del log del agente
-(no se pudo leer)
-
+{"log":"2026-12-16 11:41:09,449 WARNING hermes_state: runs_idempotency.db: linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 11:41:10,354 WARNING gateway.platforms.api_server: [Api_Server] API server is network-accessible (0.0.0.0) AND the terminal backend is 'local' (unsandboxed). Agent work dispatched through this endpoint runs as the host user with full terminal/file access. Strongly consider a sandboxed backend (terminal.backend: docker) and firewalling this port to trusted networks only.\n2026-12-16 11:41:40,485 WARNING tools.registry: check_fn _a2a_tools_available returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:40,730 WARNING tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:41,060 WARNING tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:41,194 WARNING tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:41,404 WARNING tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:41,888 WARNING tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:41,932 WARNING tools.registry: check_fn is_browser_use_cli_mode returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:42,059 WARNING tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:42,245 WARNING tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:42,483 WARNING tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:42,730 WARNING tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:42,892 WARNING tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:43,529 WARNING tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:43,632 WARNING tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:43,737 WARNING tools.registry: check_fn check_discord_tool_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:43,860 WARNING tools.registry: check_fn _check_feishu returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:43,875 WARNING tools.registry: check_fn _check_ha_available returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:43,986 WARNING tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:44,338 WARNING tools.registry: check_fn _connectors_available returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:44,357 WARNING tools.registry: check_fn check_react_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:44,449 WARNING tools.registry: check_fn _check_spotify_available returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:44,502 WARNING hermes_state: shared-state.db (hosted_rooms): linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 11:41:44,577 WARNING tools.registry: check_fn check_tts_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:45,208 WARNING hermes_state: shared-state.db (room policy checkpoint): linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 11:41:47,128 WARNING tools.registry: check_fn check_video_generation_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:47,766 WARNING tools.registry: check_fn check_x_search_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:47,832 WARNING tools.registry: check_fn _check_xai_video_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:47,999 WARNING hermes_state: state.db (delivery_ledger): linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 11:41:48,066 WARNING tools.registry: check_fn _check_yuanbao returned False; dependent tools will be unavailable this turn\n2026-12-16 11:41:56,961 WARNING hermes_state: cron/executions.db: linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 11:42:02,542 WARNING hermes_state: kanban.db (kanban.db): linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 11:42:06,243 ERROR gateway.platforms.api_server: Error running agent for chat completions: Model local has a context window of 8,192 tokens, which is below the minimum 64,000 required by Hermes Agent.  Choose a model with at least 64K context.  If your server reports a window smaller than the model's true window, set model.context_length in config.yaml to the real value (this must be at least 64K).\nTraceback (most recent call last):\n  File \"/usr/lib/python3.11/site-packages/gateway/platforms/api_server_openai_routes.py\", line 623, in _run_idempotent\n    result, usage = await compute()\n                    ^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/gateway/platforms/api_server_openai_routes.py\", line 554, in _compute_completion\n    return await self._run_agent(**run_kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/gateway/platforms/api_server.py\", line 3773, in _run_agent\n    return await loop.run_in_executor(None, _run)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/concurrent/futures/thread.py\", line 58, in run\n    result = self.fn(*self.args, **self.kwargs)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/gateway/platforms/api_server.py\", line 3702, in _run\n    agent = self._create_agent(\n            ^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/gateway/platforms/api_server.py\", line 2179, in _create_agent\n    agent = AIAgent(**agent_kwargs)\n            ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/site-packages/run_agent.py\", line 280, in __init__\n    init_agent(self, **init_kwargs)\n  File \"/usr/lib/python3.11/site-packages/agent/agent_init.py\", line 2301, in init_agent\n    _enforce_minimum_context(agent)\n  File \"/usr/lib/python3.11/site-packages/agent/agent_init.py\", line 1897, in _enforce_minimum_context\n    raise ValueError(\nValueError: Model local has a context window of 8,192 tokens, which is below the minimum 64,000 required by Hermes Agent.  Choose a model with at least 64K context.  If your server reports a window smaller than the model's true window, set model.context_length in config.yaml to the real value (this must be at least 64K)."}
 ## Últimas 40 líneas del arranque de QEMU
-mount: mounting /dev/vda on /sysroot failed: Invalid argument
-Mounting root failed. 
-initramfs emergency recovery shell launched. Type 'exit' to continue boot
-sh: can't access tty; job control turned off
-~ # [6nqemu-system-aarch64: terminating on signal 15 from pid 7337 (bash)
+
+ * /proc is already mounted
+ * Mounting /run ... [ ok ]
+ * /run/openrc: creating directory
+ * /run/lock: creating directory
+ * /run/lock: correcting owner
+ * Caching service dependencies ... [ ok ]
+ * Remounting /dev according to fstab ... [ ok ]
+ * Mounting /dev/mqueue ... [ ok ]
+ * Loading modules ...modprobe: can't change directory to '/lib/modules': No such file or directory
+modprobe: can't change directory to '/lib/modules': No such file or directory
+ [ ok ]
+ * Checking local filesystems  ... [ ok ]
+ * Remounting filesystems ... [ ok ]
+ * Mounting local filesystems ... [ ok ]
+ * Configuring kernel parameters ...sysctl: cannot stat /proc/sys/net/ipv6/conf/all/accept_redirects: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/accept_source_route: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/use_tempaddr: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/use_tempaddr: No such file or directory
+ [ ok ]
+ * Migrating /var/lock to /run/lock ... [ ok ]
+ * Creating user login records ... [ ok ]
+ * Setting hostname ... [ ok ]
+ * Setting system clock using the hardware clock [UTC] ... [ ok ]
+ * Starting busybox syslog ... [ ok ]
+ * Starting networking ... *   lo ... [ ok ]
+ *   eth0 ... [ ok ]
+ * Starting Hermes guest services ...=== Hermes Android Linux guest bootstrap ===
+token received from the kernel command line
+agent config prepared (api_server on 0.0.0.0:8642)
+The filesystem is already 1572864 (4k) blocks long.  Nothing to do!
+
+[ready] root filesystem 5960 MB, 5476 MB free
+starting the control API on 0.0.0.0:7080
+agent started (pid 1365)
+[ready] control-api
+[ready] agent (port 8642 after 22s)
+=== bootstrap complete ===
+ [ ok ]
+qemu-system-aarch64: terminating on signal 15 from pid 7371 (bash)
+
+## Línea de kernel usada
+console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797421204 quiet
+
+## Información de las imágenes
+--- base.qcow2 ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+--- copia que se arrancó ---
+image: /tmp/tmp.JzN2or2vqq/disco.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 186 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+--- imagen-info.txt (tabla de particiones y sistema de archivos) ---
+== imagen-info 2026-12-16T11:38:25Z ==
+--- qemu-img info del base.qcow2 ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+--- tamaño del archivo ---
+/home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2 178257920 bytes
+--- tabla de particiones (sfdisk -d) ---
+sfdisk: /tmp/tmp.a73J6lKguM/hermes-android/.image-build/base.raw: does not contain a recognized partition table
+--- fdisk -l ---
+Disk /tmp/tmp.a73J6lKguM/hermes-android/.image-build/base.raw: 6 GiB, 6442450944 bytes, 12582912 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+--- tipo de sistema de archivos (blkid -p) ---
+/tmp/tmp.a73J6lKguM/hermes-android/.image-build/base.raw: LABEL="hermes-root" UUID="9ed15ce3-f57b-4996-8965-07b359177307" VERSION="1.0" FSBLOCKSIZE="4096" BLOCK_SIZE="4096" FSLASTBLOCK="1572864" FSSIZE="6442450944" TYPE="ext4" USAGE="filesystem"
+--- cabecera ext4 (dumpe2fs -h) ---
+dumpe2fs 1.47.2 (1-Jan-2025)
+Filesystem volume name:   hermes-root
+Last mounted on:          <not available>
+Filesystem UUID:          9ed15ce3-f57b-4996-8965-07b359177307
+Filesystem magic number:  0xEF53
+Filesystem revision #:    1 (dynamic)
+Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
+Filesystem flags:         signed_directory_hash 
+Default mount options:    user_xattr acl
+Filesystem state:         clean
+Errors behavior:          Continue
+Filesystem OS type:       Linux
+Inode count:              393216
+Block count:              1572864
+Reserved block count:     0
+Overhead clusters:        47208
+Free blocks:              1405892
+Free inodes:              372647
+First block:              0
+Block size:               4096
+Fragment size:            4096
+Group descriptor size:    64
+Reserved GDT blocks:      767
+Blocks per group:         32768
+Fragments per group:      32768
+Inodes per group:         8192
+Inode blocks per group:   512
+Flex block group size:    16
+Filesystem created:       Wed Dec 16 11:38:04 2026
 
 ## Entorno donde corrió
 carpeta del script: /home/runner/work/ia-local/ia-local/final/android
@@ -33,22 +162,76 @@ directorio actual: /home/runner/work/ia-local/ia-local
 qemu-system-aarch64: /usr/bin/qemu-system-aarch64
 qemu-img: /usr/bin/qemu-img
 curl: /usr/bin/curl
-permiso del script: -rw-r--r-- 1 runner runner 8767 Dec 16 10:59 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh
+permiso del script: -rw-r--r-- 1 runner runner 10550 Dec 16 11:26 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh
 archivos en assets:
-total 190876
--rw-r--r-- 1 root root 178257920 Dec 16 11:12 base.qcow2
--rw-r--r-- 1 root root   8710605 Dec 16 11:12 initramfs-virt
--rw-r--r-- 1 root root   8483328 Dec 16 11:12 vmlinuz-virt
+total 190880
+-rw-r--r-- 1 root root        96 Dec 16 11:38 arranque.conf
+-rw-r--r-- 1 root root 178257920 Dec 16 11:38 base.qcow2
+-rw-r--r-- 1 root root   8710605 Dec 16 11:38 initramfs-virt
+-rw-r--r-- 1 root root   8483328 Dec 16 11:38 vmlinuz-virt
 
 ## Salida completa del script
 == comprobaciones previas ==
 pwd: /home/runner/work/ia-local/ia-local
-script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 8767 Dec 16 10:59 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 10550 Dec 16 11:26 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
 tope global: 840s
 assets: /home/runner/work/ia-local/ia-local/final/android/assets
-total 190876
--rw-r--r-- 1 root root 178257920 Dec 16 11:12 base.qcow2
--rw-r--r-- 1 root root   8710605 Dec 16 11:12 initramfs-virt
--rw-r--r-- 1 root root   8483328 Dec 16 11:12 vmlinuz-virt
+total 190880
+-rw-r--r-- 1 root root        96 Dec 16 11:38 arranque.conf
+-rw-r--r-- 1 root root 178257920 Dec 16 11:38 base.qcow2
+-rw-r--r-- 1 root root   8710605 Dec 16 11:38 initramfs-virt
+-rw-r--r-- 1 root root   8483328 Dec 16 11:38 vmlinuz-virt
+== cómo se va a arrancar ==
+ROOT_DEV=/dev/vda ROOT_FSTYPE=ext4
+línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797421204 quiet
+# cómo arrancar el disco que viene en assets/
+ROOT_DEV=/dev/vda
+ROOT_FSTYPE=ext4
+PARTICIONES=0
+--- qemu-img info del disco ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
 == arrancando el invitado ==
+--- copia del disco ---
+image: /tmp/tmp.JzN2or2vqq/disco.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
 esperando la API de control en 127.0.0.1:17080 (presupuesto 300s)
+control arriba a los 31s
+{"status":"ok","agent":"stopped","agentPort":8642,"script":true}
+versión: {"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
+== apuntando Hermes al modelo del teléfono ==
+{"ok":true,"env":[],"settings":["model.provider","model.base_url","model.default","model.api_key","model.context_length"],"restartRequired":true}
+== arrancando el agente ==
+{"ok":true,"started":false,"portOpen":true}
+esperando el puerto del agente en 127.0.0.1:18642 (presupuesto 300s)
+agente arriba a los 88s
+== preguntándole a Hermes (hasta 752s) ==
+----- respuesta cruda -----
+{"error": {"message": "Internal server error: Model local has a context window of 8,192 tokens, which is below the minimum 64,000 required by Hermes Agent.  Choose a model with at least 64K context.  If your server reports a window smaller than the model's true window, set model.context_length in config.yaml to the real value (this must be at least 64K).", "type": "server_error", "param": null, "code": null}}
+
+---------------------------

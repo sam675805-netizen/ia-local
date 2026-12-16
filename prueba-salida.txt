@@ -1,14 +1,67 @@
 == comprobaciones previas ==
 pwd: /home/runner/work/ia-local/ia-local
-script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 8767 Dec 16 10:59 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 10550 Dec 16 11:26 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
 tope global: 840s
 assets: /home/runner/work/ia-local/ia-local/final/android/assets
-total 190876
--rw-r--r-- 1 root root 178257920 Dec 16 11:12 base.qcow2
--rw-r--r-- 1 root root   8710605 Dec 16 11:12 initramfs-virt
--rw-r--r-- 1 root root   8483328 Dec 16 11:12 vmlinuz-virt
+total 190880
+-rw-r--r-- 1 root root        96 Dec 16 11:38 arranque.conf
+-rw-r--r-- 1 root root 178257920 Dec 16 11:38 base.qcow2
+-rw-r--r-- 1 root root   8710605 Dec 16 11:38 initramfs-virt
+-rw-r--r-- 1 root root   8483328 Dec 16 11:38 vmlinuz-virt
+== cómo se va a arrancar ==
+ROOT_DEV=/dev/vda ROOT_FSTYPE=ext4
+línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797421204 quiet
+# cómo arrancar el disco que viene en assets/
+ROOT_DEV=/dev/vda
+ROOT_FSTYPE=ext4
+PARTICIONES=0
+--- qemu-img info del disco ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
 == arrancando el invitado ==
+--- copia del disco ---
+image: /tmp/tmp.JzN2or2vqq/disco.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
 esperando la API de control en 127.0.0.1:17080 (presupuesto 300s)
+control arriba a los 31s
+{"status":"ok","agent":"stopped","agentPort":8642,"script":true}
+versión: {"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
+== apuntando Hermes al modelo del teléfono ==
+{"ok":true,"env":[],"settings":["model.provider","model.base_url","model.default","model.api_key","model.context_length"],"restartRequired":true}
+== arrancando el agente ==
+{"ok":true,"started":false,"portOpen":true}
+esperando el puerto del agente en 127.0.0.1:18642 (presupuesto 300s)
+agente arriba a los 88s
+== preguntándole a Hermes (hasta 752s) ==
+----- respuesta cruda -----
+{"error": {"message": "Internal server error: Model local has a context window of 8,192 tokens, which is below the minimum 64,000 required by Hermes Agent.  Choose a model with at least 64K context.  If your server reports a window smaller than the model's true window, set model.context_length in config.yaml to the real value (this must be at least 64K).", "type": "server_error", "param": null, "code": null}}
+
+---------------------------
 
 diagnóstico escrito en: /home/runner/work/ia-local/ia-local/prueba-hermes.txt
 exit=1 (124 = lo cortó el tope de 900s)
