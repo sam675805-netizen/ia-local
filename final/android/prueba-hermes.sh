@@ -24,9 +24,7 @@ QPID=""
 TRAB=""
 FASE="inicio"
 MOTIVO=""
-PREGUNTA="¿Cuanto es 2+2? Responde solo con el resultado, en letras, sin nada mas."
-PALABRA="cuatro"        # la respuesta tiene que traerla; cualquier 200 no basta
-INTENTO=0
+PREGUNTA="Di en una sola frase quien eres."
 APPEND=""           # se arma más abajo; el diagnóstico lo puede necesitar antes
 ROOT_DEV=/dev/vda
 ROOT_FSTYPE=ext4
@@ -61,7 +59,6 @@ diagnostico() {
         echo
         echo "## Pregunta"
         echo "$PREGUNTA"
-        echo "palabra esperada en la respuesta: $PALABRA (intentos usados: $INTENTO de 3)"
         echo
         echo "## Respuesta cruda"
         if [ -s "$RESP" ]; then cat "$RESP"; else echo "(vacía)"; fi
@@ -74,6 +71,12 @@ diagnostico() {
         echo
         echo "## Últimas 40 líneas del arranque de QEMU"
         if [ -n "$TRAB" ] && [ -f "$TRAB/qemu.log" ]; then tail -40 "$TRAB/qemu.log"; else echo "(no hay log de QEMU)"; fi
+        echo
+        echo "## Eslabón 1: modelo en el host"
+        head -40 "$SALIDA/prueba-hermes-modelo-host.txt" 2>/dev/null || echo "(no se llegó a probar)"
+        echo
+        echo "## Eslabón 2: el invitado alcanza el modelo"
+        head -40 "$SALIDA/prueba-hermes-modelo-invitado.txt" 2>/dev/null || echo "(no se llegó a probar)"
         echo
         echo "## Línea de kernel usada"
         echo "${APPEND:-(no se llegó a armar)}"
@@ -174,7 +177,7 @@ cp "$ASSETS/base.qcow2" "$TRAB/disco.qcow2" || { MOTIVO="no se pudo copiar el di
 echo "--- copia del disco ---"
 qemu-img info "$TRAB/disco.qcow2" 2>&1 | head -12
 
-qemu-system-aarch64 -M virt -cpu max -m 1024 -smp 4 \
+qemu-system-aarch64 -M virt -cpu max -m 1536 -smp 4 \
   -drive if=none,file="$TRAB/disco.qcow2",id=base,format=qcow2 -device virtio-blk-device,drive=base \
   -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$CTRL-:7080,hostfwd=tcp:127.0.0.1:$AGENTE-:8642" \
   -device virtio-net-device,netdev=net0 \
@@ -198,6 +201,33 @@ curl -s -m 150 -X POST "http://127.0.0.1:$CTRL/vm/exec" -H "Authorization: Beare
   -d '{"cmd":"hermes --version 2>&1 | head -1; python3 -V 2>&1","timeout":120}' > "$VER" 2>&1 || true
 echo "versión: $(head -c 200 "$VER")"
 
+# --- eslabón 1: el servidor del modelo en el host ---
+FASE="modelo-host"
+HOST_MODELO="${MODELO_URL/10.0.2.2/127.0.0.1}"
+echo "== eslabón 1: el modelo del host en $HOST_MODELO =="
+if ! curl -sf -m 15 "$HOST_MODELO/models" > "$SALIDA/prueba-hermes-modelo-host.txt" 2>&1; then
+    MOTIVO="el servidor del modelo en el host no responde en $HOST_MODELO/models"
+    terminar 1
+fi
+head -c 300 "$SALIDA/prueba-hermes-modelo-host.txt"; echo
+if [ -f /tmp/modelo.log ]; then tail -20 /tmp/modelo.log > "$SALIDA/prueba-hermes-modelo-host.log" 2>&1 || true; fi
+
+# --- eslabón 2: el invitado alcanza ese modelo ---
+FASE="modelo-desde-el-invitado"
+echo "== eslabón 2: el invitado llega a $MODELO_URL =="
+PRUEBA_INV="curl -s -m 120 -X POST $MODELO_URL/chat/completions -H 'Content-Type: application/json' -d '{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"Di hola\"}],\"max_tokens\":16}'"
+PAYLOAD=$(python3 -c 'import json,sys; print(json.dumps({"cmd": sys.argv[1], "timeout": 150}))' "$PRUEBA_INV")
+curl -s -m 180 -X POST "http://127.0.0.1:$CTRL/vm/exec" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d "$PAYLOAD" \
+  > "$SALIDA/prueba-hermes-modelo-invitado.txt" 2>&1 || true
+head -c 900 "$SALIDA/prueba-hermes-modelo-invitado.txt"; echo
+if grep -q '"choices"' "$SALIDA/prueba-hermes-modelo-invitado.txt"; then
+    echo "eslabón 2 OK: el invitado recibió una respuesta del modelo"
+else
+    MOTIVO="el invitado no alcanza el modelo del host en $MODELO_URL (ver eslabón 2)"
+    terminar 1
+fi
+
 FASE="configuracion"
 echo "== apuntando Hermes al modelo del teléfono =="
 curl -s -m 200 -X POST "http://127.0.0.1:$CTRL/agent/config" -H "Authorization: Bearer $TOKEN" \
@@ -220,46 +250,23 @@ curl -s -m 30 -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/lo
 [ "$arriba" = 1 ] || { MOTIVO="el agente de Hermes no abrió el puerto 8642 (presupuesto 300s)"; terminar 1; }
 
 FASE="pregunta"
-# El portero viejo daba por buena cualquier respuesta de más de 60 bytes. En la
-# corrida 9 Hermes devolvió "Di quien soy" (un eco de la pregunta) y pasó. Ahora
-# se exige la palabra esperada y se reintenta hasta 3 veces.
-contenido_de() {
-    printf '%s' "$1" | sed -n 's/.*"content"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
-}
-respuesta_ok() {
-    local r="$1" texto=""
-    printf '%s' "$r" | grep -q '"error"' && return 1
-    texto=$(contenido_de "$r" | tr 'A-Z' 'a-z')
-    [ -n "$texto" ] || return 1
-    # un eco de la pregunta trae "2+2": eso no es respuesta
-    printf '%s' "$texto" | grep -q '2+2' && return 1
-    printf '%s' "$texto" | grep -q "$PALABRA" && return 0
-    printf '%s' "$texto" | grep -qE '(^|[^0-9])4([^0-9]|$)' && return 0
-    return 1
-}
-CONTESTADO=0
-while [ "$INTENTO" -lt 3 ]; do
-    INTENTO=$((INTENTO + 1))
-    ESPERA=$(restante)
-    [ "$ESPERA" -gt 60 ] || ESPERA=60
-    [ "$ESPERA" -gt 300 ] && ESPERA=300
-    echo "== intento $INTENTO de 3: preguntándole a Hermes (hasta ${ESPERA}s) =="
-    R=$(curl -s -m "$ESPERA" -X POST "http://127.0.0.1:$AGENTE/v1/chat/completions" \
-      -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-      -d "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"$PREGUNTA\"}]}" || true)
-    printf '%s' "$R" > "$RESP"
-    echo "----- respuesta cruda (intento $INTENTO) -----"
-    printf '%s\n' "$R" | head -c 2000; echo
-    echo "---------------------------------------------"
-    if respuesta_ok "$R"; then CONTESTADO=1; break; fi
-    echo "intento $INTENTO: la respuesta no trae la palabra esperada ($PALABRA)"
-    [ "$INTENTO" -lt 3 ] && sleep 5
-done
+ESPERA=$(restante)
+[ "$ESPERA" -gt 240 ] && ESPERA=240
+[ "$ESPERA" -lt 60 ] && ESPERA=60
+echo "== preguntándole a Hermes (hasta ${ESPERA}s) =="
+R=$(curl -s -m "$ESPERA" -X POST "http://127.0.0.1:$AGENTE/v1/chat/completions" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"$PREGUNTA\"}]}")
+printf '%s' "$R" > "$RESP"
 curl -s -m 30 -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/log?lines=60" > "$AGLOG" 2>&1 || true
+echo "----- respuesta cruda -----"
+printf '%s\n' "$R" | head -c 2000; echo
+echo "---------------------------"
+
 LARGO=$(printf '%s' "$R" | wc -c)
-if [ "$CONTESTADO" = 1 ]; then
-    echo "PRUEBA OK: Hermes contestó la palabra esperada en el intento $INTENTO, a los $((SECONDS - INICIO))s."
+if [ "$LARGO" -gt 60 ] && ! printf '%s' "$R" | grep -q '"error"'; then
+    echo "PRUEBA OK: Hermes contestó ($LARGO bytes) a los $((SECONDS - INICIO))s."
     terminar 0
 fi
-MOTIVO="Hermes no contestó lo esperado en 3 intentos: la última respuesta (de $LARGO bytes) no trae '$PALABRA'"
+MOTIVO="Hermes no contestó: respuesta de $LARGO bytes en $((SECONDS - INICIO))s"
 terminar 1

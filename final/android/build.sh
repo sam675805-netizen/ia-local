@@ -12,6 +12,7 @@ done
 echo "   java: $(java -version 2>&1 | head -1)"
 df -h . | tail -1
 TRAB=$(mktemp -d) || { echo "no pude crear la carpeta de trabajo"; exit 1; }
+trap 'rm -rf "$TRAB"' EXIT
 cd "$TRAB"
 echo "1/5 herramientas"
 baja() {
@@ -55,21 +56,26 @@ mkdir -p gen clases dex
   --java gen --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "${VERSION_CODE:-1}" --version-name "${VERSION_NAME:-1.0-hermes}" res.zip
 "$BT/zipalign" -f -p 4 base.apk alineado.apk
+rm -f base.apk
 (cd proj && zip -q -r ../alineado.apk lib)
 "$BT/zipalign" -f -p 4 alineado.apk alineado2.apk
+rm -f alineado.apk
 echo "4/5 compilar java"
 find proj/java gen -name '*.java' > fuentes.txt
 java -jar ecj.jar -source 8 -target 8 -bootclasspath "$AJ" -classpath "$AJ" -nowarn -d clases @fuentes.txt
 "$BT/d8" --release --min-api 26 --lib "$AJ" --output dex $(find clases -name '*.class')
 (cd dex && zip -q ../alineado2.apk classes.dex)
 "$BT/zipalign" -f -p 4 alineado2.apk final.apk
+rm -f alineado2.apk
 echo "5/5 firmar"
 if [ -n "$FIRMA" ] && [ -f "$FIRMA" ]; then
   "$BT/apksigner" sign --ks "$FIRMA" --ks-pass "pass:$FIRMA_PASS" --ks-key-alias "${FIRMA_ALIAS:-mundocubos}" \
     --min-sdk-version 26 --v1-signing-enabled false --v2-signing-enabled true --out "$SALIDA" final.apk
   "$BT/apksigner" verify --print-certs "$SALIDA" | head -3
 else
-  cp final.apk "$SALIDA"; echo "AVISO: sin firmar"
+  cp final.apk "$SALIDA"; rm -f final.apk; echo "AVISO: sin firmar"
 fi
+rm -rf "$TRAB"
+trap - EXIT
 echo "listo: $SALIDA  $(stat -c%s "$SALIDA") bytes"
 echo "sha256: $(sha256sum "$SALIDA" | cut -d' ' -f1)"

@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         token = tokenNuevo();
         construirInterfaz();
-        new Thread(new Runnable() { public void run() { ciclo(); } }, "arranque").start();
+        arrancar();
     }
 
     private static String tokenNuevo() {
@@ -215,8 +215,54 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ ciclo
 
+    /** Lo que hace falta para el invitado (1,5 GB) + los pesos del 1.7B (1,06 GB)
+     *  + el caché de 4.096 tokens (240 MB) + motor y app (~300 MB) + 200 MB de aire. */
+    static final long NECESARIO_MB = 1536 + 1056 + 240 + 300 + 200;
+
+    private long memoriaLibreMb() {
+        try {
+            android.app.ActivityManager am =
+                    (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return mi.availMem / (1024L * 1024L);
+        } catch (Exception e) {
+            log("no pude leer la memoria libre: " + e);
+            return -1;
+        }
+    }
+
+    /** Si no hay memoria, se dice antes de intentarlo: cuánta hay, cuánta hace
+     *  falta y qué hacer. Nada de un error genérico después de fallar. */
+    private boolean avisarSiFaltaMemoria() {
+        final long libre = memoriaLibreMb();
+        if (libre < 0) return true;             // no se pudo leer: se intenta igual
+        log("memoria libre al abrir: " + libre + " MB (necesarios ~" + NECESARIO_MB + " MB)");
+        if (libre >= NECESARIO_MB) return true;
+        paso("Falta memoria: hay " + libre + " MB libres y hacen falta unos " + NECESARIO_MB + " MB.");
+        ui.post(new Runnable() { public void run() {
+            new android.app.AlertDialog.Builder(MainActivity.this)
+                .setTitle("Falta memoria")
+                .setMessage("Ahora mismo hay " + libre + " MB de memoria libre.\n\n"
+                        + "Para el Linux y el modelo de 1,7B hacen falta unos " + NECESARIO_MB
+                        + " MB.\n\nCierra las apps que no estés usando (o reinicia el teléfono) "
+                        + "y pulsa Reintentar.")
+                .setPositiveButton("Reintentar", new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int w) { arrancar(); }
+                })
+                .setNegativeButton("Ahora no", null)
+                .show();
+        }});
+        return false;
+    }
+
+    private void arrancar() {
+        new Thread(new Runnable() { public void run() { ciclo(); } }, "arranque").start();
+    }
+
     private void ciclo() {
         try {
+            if (!avisarSiFaltaMemoria()) return;
             File vm = new File(getFilesDir(), "vm");
             if (!vm.isDirectory() && !vm.mkdirs()) throw new IOException("sin carpeta vm");
 
@@ -230,16 +276,32 @@ public class MainActivity extends Activity {
             copiarAsset("vmlinuz-virt", new File(vm, "vmlinuz-virt"), null);
             copiarAsset("initramfs-virt", new File(vm, "initramfs-virt"), null);
 
+            limpiarParciales();
+
             File incl = new File(carpetaModelos(), "qwen3-1.7b.gguf");
             if (!incl.isFile() || incl.length() != M_1_7.bytes) {
+                long falta = M_1_7.bytes + 200L * 1024L * 1024L - carpetaModelos().getUsableSpace();
+                if (falta > 0) {
+                    paso("No hay espacio para el modelo: faltan "
+                            + (falta / (1024L * 1024L)) + " MB libres. Libera espacio y vuelve a abrir.");
+                    return;
+                }
                 paso("1b. Copiando el modelo que viene en la app (1,1 GB, una sola vez)…");
-                copiarAsset(ASSET_MODELO, incl, new ProgressBarCallback() {
-                    public void avance(long bytes) {
-                        pct((int) (bytes * 100 / 1107409472L));
-                    }
-                });
+                try {
+                    copiarAsset(ASSET_MODELO, incl, new ProgressBarCallback() {
+                        public void avance(long bytes) {
+                            pct((int) (bytes * 100 / 1107409472L));
+                        }
+                    });
+                } catch (IOException e) {
+                    new File(incl.getPath() + ".parcial").delete();
+                    paso("No se pudo copiar el modelo (" + e.getMessage()
+                            + "). Se borro lo copiado; vuelve a abrir la app.");
+                    return;
+                }
                 if (incl.length() != M_1_7.bytes) {
-                    paso("El modelo copiado no quedo completo. Vuelve a abrir la app.");
+                    new File(incl.getPath() + ".parcial").delete();
+                    paso("El modelo copiado no quedo completo. Se borro; vuelve a abrir la app.");
                     return;
                 }
             }
@@ -299,15 +361,37 @@ public class MainActivity extends Activity {
                 hecho += n;
                 if (cb != null) cb.avance(hecho);
             }
+        } catch (IOException e) {
+            try { out.close(); } catch (IOException ignored) {}
+            try { in.close(); } catch (IOException ignored) {}
+            tmp.delete();
+            throw e;
         } finally {
             try { out.close(); } catch (IOException ignored) {}
             try { in.close(); } catch (IOException ignored) {}
         }
-        if (!tmp.renameTo(destino)) throw new IOException("no pude dejar " + nombre);
+        if (!tmp.renameTo(destino)) {
+            tmp.delete();
+            throw new IOException("no pude dejar " + nombre);
+        }
         log("copiado " + nombre + ": " + destino.length() + " bytes");
     }
 
     interface ProgressBarCallback { void avance(long bytes); }
+
+    /** Borra restos de copias que se cortaron (el telefono sin espacio, la app
+     *  cerrada a media copia). Sin esto un archivo a medias se queda ocupando
+     *  espacio para siempre y la app no vuelve a intentarlo. */
+    private void limpiarParciales() {
+        File[] f = carpetaModelos().listFiles();
+        if (f == null) return;
+        for (File x : f) {
+            if (x.getName().endsWith(".parcial")) {
+                long t = x.length();
+                if (x.delete()) log("borrado resto de copia: " + x.getName() + " (" + t + " bytes)");
+            }
+        }
+    }
 
     /** Cómo hay que montar la raíz del disco. Lo decide traer-entorno.sh al
      *  construirlo: con tabla de particiones se monta /dev/vda1, sin ella /dev/vda. */
@@ -340,7 +424,7 @@ public class MainActivity extends Activity {
         cmd.add(bin.getAbsolutePath());
         cmd.add("-M"); cmd.add("virt");
         cmd.add("-cpu"); cmd.add("max");
-        cmd.add("-m"); cmd.add("1024");
+        cmd.add("-m"); cmd.add("1536");
         cmd.add("-smp"); cmd.add("4");
         cmd.add("-kernel"); cmd.add(new File(vm, "vmlinuz-virt").getAbsolutePath());
         cmd.add("-initrd"); cmd.add(new File(vm, "initramfs-virt").getAbsolutePath());
@@ -585,14 +669,14 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             log("no pude leer la memoria libre: " + e);
         }
-        // KV q8_0 = 60 KiB por token. Lo que quede despues de cargar los pesos es
-        // lo que se puede gastar en cache, dejando ~400 MB de aire.
+        // KV q8_0 = 60 KiB por token. Por defecto 4.096: es la ventana con la que
+        // el conjunto arranca seguro en un telefono de 8 GB. Solo se sube si sobra
+        // memoria de verdad despues de cargar los pesos y dejar ~900 MB de aire.
         long pesoMb = pesoBytes / (1024L * 1024L);
-        long paraKv = libreMb - pesoMb - 400;
+        long paraKv = libreMb - pesoMb - 900;
         int ctx;
-        if (paraKv > 3800) ctx = 32768;
-        else if (paraKv > 1900) ctx = 16384;
-        else if (paraKv > 900) ctx = 8192;
+        if (paraKv > 4500) ctx = 16384;
+        else if (paraKv > 2500) ctx = 8192;
         else ctx = 4096;
         log("memoria libre: " + libreMb + " MB, modelo: " + pesoMb + " MB -> ventana " + ctx
                 + " (KV q8_0 ~" + (ctx * 60L / 1024L) + " MB)");
