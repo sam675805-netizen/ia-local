@@ -2,17 +2,22 @@ package com.mundocubos.hermes;
 
 import android.app.Activity;
 import android.graphics.Typeface;
+import android.text.InputType;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
+import android.widget.Spinner;
 import android.widget.TextView;
 
 import java.io.BufferedReader;
@@ -103,12 +108,30 @@ public class MainActivity extends Activity {
     private String configModelo() {
         return "{\"settings\":{"
              + "\"model.provider\":\"custom\","
-             + "\"model.base_url\":\"http://10.0.2.2:8765/v1\","
+             + "\"model.base_url\":\"http://10.0.2.2:" + puertoDelModelo() + "/v1\","
              + "\"model.default\":\"local\","
              + "\"model.api_key\":\"local\","
-             + "\"model.context_length\":\"" + ctxElegido() + "\"}}";
+             + "\"model.context_length\":\"" + contextoDeclarado() + "\"}}";
+    }
+
+    /** El invitado siempre manda api_key=local y habla con el puente; el puente
+     *  es el que pone la clave del proveedor cuando contesta la nube. Si el
+     *  puente no pudo abrir su puerto, se le habla directo al modelo local. */
+    private int puertoDelModelo() {
+        return puenteArriba ? PUERTO_PUENTE : PUERTO_MODELO;
+    }
+
+    /** La ventana que se le declara a Hermes. Con la nube se puede arrancar
+     *  aunque el telefono no aguante el modelo local: el proveedor tiene su
+     *  propia ventana, y el minimo util es el de siempre. */
+    private int contextoDeclarado() {
+        int c = ctxElegido();
+        return c > 0 ? c : CTX_MINIMO;
     }
     static final int PUERTO_MODELO = 8765;
+    /** El invitado habla con este puerto; el puente decide si va al modelo
+     *  local (8765) o a la nube. Asi cambiar de uno a otro no toca al invitado. */
+    static final int PUERTO_PUENTE = 8766;
     static final int PUERTO_CONTROL = 17080;
     static final int PUERTO_AGENTE = 18642;
 
@@ -149,12 +172,18 @@ public class MainActivity extends Activity {
     private Process qemu, modelo;
     private String token;
     private volatile boolean listo = false;
+    /** El puente con la nube. Esta siempre arriba y decide en cada peticion. */
+    private PuenteNube puente;
+    private volatile boolean puenteArriba = false;
+    private volatile String claveCache;
+    private volatile boolean claveLeida = false;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         token = tokenNuevo();
         construirInterfaz();
+        arrancarPuente();
         arrancar();
     }
 
@@ -239,9 +268,304 @@ public class MainActivity extends Activity {
         fila2.addView(bajar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         fila2.addView(lic, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         raiz.addView(fila2);
+        Button nube = new Button(this);
+        nube.setText("Nube: clave y proveedor");
+        nube.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { abrirNube(); }
+        });
+        raiz.addView(nube);
         raiz.addView(informe);
         raiz.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(raiz);
+    }
+
+    // --------------------------------------------------------------- nube
+
+    /** Arranca el puente en su hilo. Va primero: el invitado le va a hablar a
+     *  el, asi que tiene que estar escuchando antes de que arranque QEMU. */
+    private void arrancarPuente() {
+        puente = new PuenteNube(PUERTO_PUENTE, new PuenteNube.Ajustes() {
+            public boolean nube() { return Nube.enNube(MainActivity.this); }
+            public String base() { return Nube.base(MainActivity.this); }
+            public String modelo() { return Nube.modelo(MainActivity.this); }
+            public String clave() {
+                if (!claveLeida) {
+                    claveCache = Nube.clave(MainActivity.this);
+                    claveLeida = true;
+                }
+                return claveCache;
+            }
+            public String baseLocal() { return "http://127.0.0.1:" + PUERTO_MODELO + "/v1"; }
+            public void aviso(String texto) {
+                log("nube: " + texto);
+                avisarEnChat(texto);
+            }
+        });
+        Thread t = new Thread(puente, "puente");
+        t.setDaemon(true);
+        t.start();
+        // Se le da un momento a abrir el puerto. Si no lo abre, el invitado va
+        // directo al modelo local: la app no se queda sin nada.
+        for (int i = 0; i < 50 && !puente.arriba(); i++) {
+            try { Thread.sleep(20); } catch (InterruptedException ignored) { }
+        }
+        puenteArriba = puente.arriba();
+        log("puente del modelo: " + (puenteArriba
+                ? "escuchando en 127.0.0.1:" + PUERTO_PUENTE + " (el invitado lo ve en 10.0.2.2:"
+                  + PUERTO_PUENTE + ")"
+                : "NO abrio el puerto; el invitado hablara directo con el modelo en " + PUERTO_MODELO));
+        if (Nube.enNube(this) && !Nube.hayClave(this)) {
+            log("AVISO: esta elegida la nube pero no hay clave guardada: contesta el modelo local");
+        }
+    }
+
+    /** Una linea visible en el chat: si la nube falla, se ve ahi mismo. */
+    private void avisarEnChat(final String texto) {
+        ui.post(new Runnable() { public void run() {
+            chat.setText(chat.getText() + "[" + texto + "]\n");
+        }});
+    }
+
+    /** En una frase: con que esta contestando ahora mismo. */
+    private String resumenModo() {
+        if (!Nube.enNube(this)) {
+            return "Ahora contesta el Qwen de dentro del telefono (sin internet y sin clave).";
+        }
+        String p = Nube.porId(Nube.proveedor(this)).nombre;
+        String m = Nube.modelo(this);
+        String clave = Nube.hayClave(this) ? "con tu clave guardada" : "SIN clave guardada";
+        return "Ahora contesta la nube: " + p + (m.length() > 0 ? " · " + m : "") + ", " + clave
+             + ". Si la nube falla, contesta el modelo local.";
+    }
+
+    /** Ajustes: con que contesta, que proveedor, que modelo y la clave. */
+    private void abrirNube() {
+        final LinearLayout caja = new LinearLayout(this);
+        caja.setOrientation(LinearLayout.VERTICAL);
+        caja.setPadding(28, 20, 28, 8);
+
+        final TextView ahora = new TextView(this);
+        ahora.setTextSize(14);
+        ahora.setText(resumenModo());
+        caja.addView(ahora);
+
+        final RadioGroup grupo = new RadioGroup(this);
+        final RadioButton rLocal = new RadioButton(this);
+        rLocal.setId(1001);
+        rLocal.setText("Qwen dentro del telefono (no necesita clave)");
+        final RadioButton rNube = new RadioButton(this);
+        rNube.setId(1002);
+        rNube.setText("La nube con mi clave (OpenRouter, Groq u otro)");
+        grupo.addView(rLocal);
+        grupo.addView(rNube);
+        grupo.check(Nube.enNube(this) ? rNube.getId() : rLocal.getId());
+        caja.addView(grupo);
+
+        TextView tProv = new TextView(this);
+        tProv.setTextSize(13);
+        tProv.setText("Proveedor");
+        caja.addView(tProv);
+
+        final Spinner prov = new Spinner(this);
+        String[] nombres = new String[Nube.PROVEEDORES.length];
+        for (int i = 0; i < nombres.length; i++) nombres[i] = Nube.PROVEEDORES[i].nombre;
+        ArrayAdapter<String> ad = new ArrayAdapter<String>(this,
+                android.R.layout.simple_spinner_item, nombres);
+        ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        prov.setAdapter(ad);
+        for (int i = 0; i < Nube.PROVEEDORES.length; i++) {
+            if (Nube.PROVEEDORES[i].id.equals(Nube.proveedor(this))) prov.setSelection(i);
+        }
+        caja.addView(prov);
+
+        TextView tBase = new TextView(this);
+        tBase.setTextSize(13);
+        tBase.setText("Direccion del proveedor (OpenRouter y Groq ya vienen puestas)");
+        caja.addView(tBase);
+
+        final EditText etBase = new EditText(this);
+        etBase.setTextSize(13);
+        etBase.setText(Nube.base(this));
+        caja.addView(etBase);
+
+        TextView tMod = new TextView(this);
+        tMod.setTextSize(13);
+        tMod.setText("Modelo (el id que usa el proveedor)");
+        caja.addView(tMod);
+
+        final EditText etModelo = new EditText(this);
+        etModelo.setTextSize(13);
+        etModelo.setText(Nube.modelo(this));
+        caja.addView(etModelo);
+
+        final TextView tClave = new TextView(this);
+        tClave.setTextSize(13);
+        caja.addView(tClave);
+
+        final EditText etClave = new EditText(this);
+        etClave.setTextSize(13);
+        etClave.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        caja.addView(etClave);
+
+        final Button cambiar = new Button(this);
+        cambiar.setText("Cambiar clave");
+        final Button borrar = new Button(this);
+        borrar.setText("Borrar clave");
+        LinearLayout filaClave = new LinearLayout(this);
+        filaClave.setOrientation(LinearLayout.HORIZONTAL);
+        filaClave.addView(cambiar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        filaClave.addView(borrar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        caja.addView(filaClave);
+
+        final Runnable pintarClave = new Runnable() { public void run() {
+            if (Nube.hayClave(MainActivity.this)) {
+                String f = Nube.fechaClave(MainActivity.this);
+                tClave.setText("Clave guardada y cifrada en el telefono"
+                        + (f.length() > 0 ? " (" + f + ")" : "")
+                        + ". No se puede ver ni copiar desde aqui: para poner otra, "
+                        + "Cambiar clave.");
+                etClave.setText("");
+                etClave.setHint("clave guardada");
+                etClave.setEnabled(false);
+                cambiar.setEnabled(true);
+                borrar.setEnabled(true);
+            } else if (Nube.hayClave(MainActivity.this)) {
+                tClave.setText("Hay una clave guardada pero este telefono ya no puede leerla "
+                        + "(se restauro la app o se borro la llave del sistema). Escribe otra.");
+                etClave.setText("");
+                etClave.setHint("pega aqui tu clave");
+                etClave.setEnabled(true);
+                cambiar.setEnabled(false);
+                borrar.setEnabled(true);
+            } else {
+                tClave.setText("Tu clave del proveedor. Se guarda cifrada en el telefono y "
+                        + "solo se manda al proveedor que elijas.");
+                etClave.setHint("pega aqui tu clave");
+                etClave.setEnabled(true);
+                cambiar.setEnabled(false);
+                borrar.setEnabled(false);
+            }
+        }};
+        pintarClave.run();
+
+        cambiar.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            etClave.setEnabled(true);
+            etClave.setText("");
+            etClave.setHint("pega aqui la clave nueva");
+            etClave.requestFocus();
+        }});
+        borrar.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            Nube.borrarClave(MainActivity.this);
+            claveLeida = false;
+            claveCache = null;
+            log("clave de la nube borrada del telefono");
+            pintarClave.run();
+        }});
+
+        final TextView resultado = new TextView(this);
+        resultado.setTextSize(13);
+        resultado.setPadding(0, 12, 0, 0);
+        caja.addView(resultado);
+
+        final Button probar = new Button(this);
+        probar.setText("Probar con el proveedor");
+        caja.addView(probar);
+
+        // Al cambiar de proveedor se ponen su direccion y su modelo. El primer
+        // aviso no cuenta: es el de abrir la pantalla, y si contara borraria el
+        // modelo que ya estaba guardado.
+        final int[] ultimo = {prov.getSelectedItemPosition()};
+        prov.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(android.widget.AdapterView<?> a, View v, int i, long id) {
+                if (i == ultimo[0]) return;
+                ultimo[0] = i;
+                Nube.Proveedor p = Nube.PROVEEDORES[i];
+                etBase.setText(p.base);
+                etModelo.setText(p.modelo);
+            }
+            public void onNothingSelected(android.widget.AdapterView<?> a) { }
+        });
+
+        ScrollView sc = new ScrollView(this);
+        sc.addView(caja);
+
+        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+            .setTitle("Nube: clave y proveedor")
+            .setView(sc)
+            .setPositiveButton("Guardar", null)
+            .setNegativeButton("Cerrar", null)
+            .create();
+        dlg.show();
+        dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(
+            new View.OnClickListener() { public void onClick(View v) {
+                Nube.Proveedor p = Nube.PROVEEDORES[prov.getSelectedItemPosition()];
+                String base = etBase.getText().toString().trim();
+                String mod = etModelo.getText().toString().trim();
+                String nueva = etClave.getText().toString().trim();
+                if (rNube.isChecked()) {
+                    if (base.length() == 0) { resultado.setText("Falta la direccion del proveedor."); return; }
+                    if (!base.startsWith("https://") && !base.startsWith("http://")) {
+                        resultado.setText("La direccion tiene que empezar por https://"); return;
+                    }
+                    if (!Nube.hayClave(MainActivity.this) && nueva.length() == 0) {
+                        resultado.setText("Elegiste la nube pero falta la clave: pegala arriba "
+                                + "y vuelve a pulsar Guardar."); return;
+                    }
+                }
+                if (nueva.length() > 0) {
+                    String err = Nube.guardarClave(MainActivity.this, nueva);
+                    if (err != null) { resultado.setText("No se guardo la clave: " + err); return; }
+                    claveLeida = false;
+                    claveCache = null;
+                    etClave.setText("");
+                    log("clave de la nube guardada cifrada (" + nueva.length() + " caracteres)");
+                }
+                if (rNube.isChecked() && base.startsWith("http://")) {
+                    log("AVISO: la direccion del proveedor no es https; la clave viaja sin "
+                            + "cifrar por la red. Solo tiene sentido en una red local.");
+                }
+                Nube.guardarAjustes(MainActivity.this, p.id, base, mod);
+                Nube.modo(MainActivity.this, rNube.isChecked());
+                log("ajustes de la nube: modo=" + (rNube.isChecked() ? "nube" : "local")
+                        + " proveedor=" + p.id + " modelo=" + mod + " clave="
+                        + (Nube.hayClave(MainActivity.this) ? "guardada" : "ninguna"));
+                ahora.setText(resumenModo());
+                pintarClave.run();
+                di(resumenModo());
+                resultado.setText("Guardado. " + resumenModo());
+            }}
+        );
+
+        probar.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            final String base = etBase.getText().toString().trim();
+            final String mod = etModelo.getText().toString().trim();
+            String escrita = etClave.getText().toString().trim();
+            final String clave = escrita.length() > 0 ? escrita : Nube.clave(MainActivity.this);
+            resultado.setText("Probando con el proveedor. Esto hace una llamada de verdad.");
+            new Thread(new Runnable() { public void run() {
+                final Nube.Prueba p = Nube.probar(base, mod, clave);
+                ui.post(new Runnable() { public void run() {
+                    resultado.setText(p.detalle);
+                    if (p.modelos.isEmpty() || p.ok) return;
+                    // Con la clave buena y sin modelo elegido, se elige de la
+                    // lista que devolvio el propio proveedor.
+                    final String[] opciones = p.modelos.toArray(new String[p.modelos.size()]);
+                    new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Modelos que ofrece el proveedor")
+                        .setItems(opciones, new android.content.DialogInterface.OnClickListener() {
+                            public void onClick(android.content.DialogInterface d, int cual) {
+                                etModelo.setText(opciones[cual]);
+                                resultado.setText("Modelo elegido: " + opciones[cual]
+                                        + ". Pulsa Guardar y luego Probar otra vez.");
+                            }
+                        })
+                        .setNegativeButton("Cancelar", null)
+                        .show();
+                }});
+            }}, "probar-nube").start();
+        }});
+
+        log("abiertos los ajustes de la nube: " + resumenModo());
     }
 
     private void paso(final String t) {
@@ -276,6 +600,9 @@ public class MainActivity extends Activity {
      *  (1.536 MB) + el modelo de 1,7B (1.056 MB) + su cache de 16.384 tokens en
      *  q8_0 (~960 MB) + lo que se llevan QEMU, el servidor del modelo y el aire. */
     static final long NECESARIO_MB = 1536 + 1056 + 960 + 240 + 300 + 200;
+    /** Con la nube no hace falta sitio para los pesos ni para su cache: el
+     *  modelo vive en el proveedor. Solo el Linux y el aire. */
+    static final long NECESARIO_MB_NUBE = 1536 + 300 + 200;
 
     private long memoriaLibreMb() {
         try {
@@ -295,15 +622,19 @@ public class MainActivity extends Activity {
     private boolean avisarSiFaltaMemoria() {
         final long libre = memoriaLibreMb();
         if (libre < 0) return true;             // no se pudo leer: se intenta igual
-        log("memoria libre al abrir: " + libre + " MB (necesarios ~" + NECESARIO_MB + " MB)");
-        if (libre >= NECESARIO_MB) return true;
-        paso("Falta memoria: hay " + libre + " MB libres y hacen falta unos " + NECESARIO_MB + " MB.");
+        final boolean nube = Nube.enNube(this);
+        final long necesario = nube ? NECESARIO_MB_NUBE : NECESARIO_MB;
+        log("memoria libre al abrir: " + libre + " MB (necesarios ~" + necesario + " MB"
+                + (nube ? ", modo nube" : "") + ")");
+        if (libre >= necesario) return true;
+        paso("Falta memoria: hay " + libre + " MB libres y hacen falta unos " + necesario + " MB.");
         ui.post(new Runnable() { public void run() {
             new android.app.AlertDialog.Builder(MainActivity.this)
                 .setTitle("Falta memoria")
                 .setMessage("Este teléfono no tiene memoria suficiente para el asistente.\n\n"
-                        + "Ahora hay " + libre + " MB libres y hacen falta unos " + NECESARIO_MB
-                        + " MB para el Linux, el modelo y su ventana de contexto.\n\n"
+                        + "Ahora hay " + libre + " MB libres y hacen falta unos " + necesario
+                        + (nube ? " MB para el Linux (con la nube no se carga el modelo aqui).\n\n"
+                                : " MB para el Linux, el modelo y su ventana de contexto.\n\n")
                         + "Cierra otras aplicaciones y vuelve a abrir.")
                 .setPositiveButton("Reintentar", new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface d, int w) { arrancar(); }
@@ -384,10 +715,15 @@ public class MainActivity extends Activity {
             // minimo, no se arranca nada a medias: se dice y se para.
             int ctxElegidoAhora = ctxElegido();
             if (ctxElegidoAhora <= 0) {
-                paso("Este teléfono no tiene memoria suficiente para el asistente. "
-                        + "Cierra otras aplicaciones y vuelve a abrir.");
-                log("sin ventana posible (minimo " + CTX_MINIMO + " tokens): no se arranca el agente");
-                return;
+                if (!Nube.enNube(this)) {
+                    paso("Este teléfono no tiene memoria suficiente para el asistente. "
+                            + "Cierra otras aplicaciones y vuelve a abrir.");
+                    log("sin ventana posible (minimo " + CTX_MINIMO + " tokens): no se arranca el agente");
+                    return;
+                }
+                // Con la nube el modelo vive fuera del telefono: no hace falta
+                // sitio para el local para poder contestar.
+                log("sin memoria para el modelo local, pero esta elegida la nube: se arranca igual");
             }
 
             paso("Conectando Hermes con el modelo…");
@@ -406,9 +742,15 @@ public class MainActivity extends Activity {
             }
             listo = true;
             paso("Listo. Hermes está corriendo.");
-            di("Ya puedes escribirle. Si no hay modelo, descárgalo con el botón de abajo.");
+            di(resumenModo());
 
-            if (archivoModelo() == null) {
+            if (ctxElegido() <= 0) {
+                log("no se lanza el modelo local: no cabe en la memoria de este telefono");
+                if (!Nube.enNube(this)) {
+                    di("Hermes está arriba, pero el modelo local no cabe en la memoria. "
+                            + "Cierra otras aplicaciones, o pon tu clave en «Nube».");
+                }
+            } else if (archivoModelo() == null) {
                 log("no hay modelo descargado: el agente arrancó pero no podrá contestar");
                 di("Hermes está arriba, pero falta el modelo: pulsa «Descargar modelo».");
             } else {
@@ -936,11 +1278,21 @@ public class MainActivity extends Activity {
                     .append("; minimo util ").append(CTX_MINIMO).append(")").append("\n");
             r.append("piso de contexto en el invitado: ").append(pisoContexto)
                     .append(" (esperado ").append(PISO_ESPERADO).append(")").append("\n");
+            r.append("puente del modelo: ").append(puenteArriba
+                    ? "arriba en 127.0.0.1:" + PUERTO_PUENTE : "no abrio el puerto").append("\n");
+            r.append("nube: modo=").append(Nube.enNube(this) ? "nube" : "local")
+                    .append(" proveedor=").append(Nube.proveedor(this))
+                    .append(" modelo=").append(Nube.modelo(this))
+                    .append(" clave=").append(Nube.hayClave(this) ? "guardada (cifrada)" : "ninguna")
+                    .append("\n");
             r.append("estado: ").append(estado == null ? "?" : estado.getText()).append("\n");
             r.append("qemu: ").append(qemu == null ? "no lanzado" : "lanzado").append("\n");
             r.append("").append("\n").append("--- registro de la app ---").append("\n");
             String bit = bitacora.toString().replace(getFilesDir().getAbsolutePath(), "<datos-de-la-app>");
             bit = bit.replaceAll("api_token=[^ \\n]+", "api_token=<oculto>");
+            // Ni por descuido: si la clave se colo en alguna linea, no sale.
+            String clave = claveCache;
+            if (clave != null && clave.length() >= 8) bit = bit.replace(clave, "<clave-oculta>");
             String[] lineas = bit.split("\n");
             int desde = Math.max(0, lineas.length - 40);
             for (int i = desde; i < lineas.length; i++) r.append(lineas[i]).append("\n");

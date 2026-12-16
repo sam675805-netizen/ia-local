@@ -54,6 +54,25 @@ queda fijo en la imagen ni en el APK.
 `hostfwd=tcp:127.0.0.1:18642-:8642` (API del agente). Solo en loopback: nada
 queda expuesto a la red local.
 
+## 8 bis. Puente para la nube (clave del proveedor)
+
+La receta original espera que el usuario escriba la llave de un proveedor de
+pago dentro del invitado. Nosotros dejamos el modelo local como camino normal y
+añadimos, opcional, un proveedor en la nube con la clave del dueño del teléfono:
+
+- El invitado no habla con el modelo sino con un **puente** en la app
+  (`127.0.0.1:8766`, que el invitado ve como `10.0.2.2:8766`). El puente reenvía
+  al servidor del modelo local (`127.0.0.1:8765`) o al proveedor elegido, según
+  el ajuste. Así cambiar de uno a otro es instantáneo y no hay que tocar el
+  `config.yaml` del invitado ni reiniciar el agente.
+- La clave **no entra en el invitado**: el invitado sigue con `api_key=local` y
+  el puente pone la del proveedor solo en la llamada a ese proveedor. En el
+  teléfono queda cifrada (AES-256/GCM con llave del AndroidKeyStore).
+- Si el proveedor falla, esa misma petición se contesta con el modelo local y se
+  avisa en el chat. Nunca se deja al agente sin respuesta.
+
+Nada de esto modifica Hermes ni su imagen: es código nuestro alrededor.
+
 ## 8. Arranque sin pantalla y sin teclado
 `-nographic` con `console=ttyAMA0` y `quiet`. La app lee la salida del kernel
 solo para el registro de diagnóstico.
