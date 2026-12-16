@@ -68,20 +68,36 @@ public class MainActivity extends Activity {
         return o.append('"').toString();
     }
 
-    /** Hermes rechaza cualquier ventana por debajo de 64.000 tokens
-     *  (agent/model_metadata.py: MINIMUM_CONTEXT_LENGTH). Eso es una politica de
-     *  Hermes, no un requisito del modelo, y en un telefono no cabe. Se baja a
-     *  8.192 dentro del invitado; la app sigue eligiendo la ventana mas alta que
-     *  quepa, asi que un telefono holgado no pierde nada. */
-    private void bajarPisoContexto() {
-        String cmd =
-            "f=$(python3 -c 'import agent.model_metadata as m; print(m.__file__)' 2>/dev/null); "
-          + "if [ -n \"$f\" ] && [ -f \"$f\" ]; then "
-          + "sed -i 's/MINIMUM_CONTEXT_LENGTH = 64_000/MINIMUM_CONTEXT_LENGTH = 8_192/' \"$f\"; "
-          + "echo \"piso ahora: $(grep -m1 'MINIMUM_CONTEXT_LENGTH = ' \"$f\")\"; "
-          + "else echo 'NO encontre agent/model_metadata.py'; fi";
-        String r = control("POST", "/vm/exec", "{\"cmd\":" + json(cmd) + ",\"timeout\":60}");
+    /** Piso de contexto: Hermes rechaza cualquier ventana por debajo de 64.000
+     *  tokens (agent/model_metadata.py: MINIMUM_CONTEXT_LENGTH). Es politica de
+     *  Hermes, no del modelo, y se baja a 8.192 AL CONSTRUIR LA IMAGEN, no aqui:
+     *  cuando la app llega, el gateway ya esta corriendo y ese modulo ya esta
+     *  cargado en memoria, asi que editarlo en este momento no cambia nada en el
+     *  proceso vivo (fue el fallo de la corrida 16).
+     *
+     *  Por eso esto solo LEE el valor que trae la imagen y lo deja en el informe.
+     *  Si no es el esperado, se dice tal cual en vez de suponer que se arreglo. */
+    static final int PISO_ESPERADO = 8192;
+    private String pisoContexto = "no leido";
+
+    private void leerPisoContexto() {
+        String cmd = "python3 -c 'import agent.model_metadata as m; print(m.MINIMUM_CONTEXT_LENGTH)' 2>&1";
+        String r = control("POST", "/vm/exec", "{\"cmd\":" + json(cmd) + ",\"timeout\":120}");
         log("piso de contexto en el invitado: " + r);
+        // De la respuesta del invitado interesa el valor, no el JSON entero.
+        String txt = r == null ? "" : r.trim();
+        int i = txt.indexOf("\"stdout\"");
+        if (i >= 0) {
+            int a = txt.indexOf('"', txt.indexOf(':', i) + 1);
+            int b = txt.indexOf('"', a + 1);
+            if (a > 0 && b > a) txt = txt.substring(a + 1, b).replace("\\n", "").trim();
+        }
+        if (txt.length() > 40) txt = txt.substring(0, 40);
+        pisoContexto = txt.length() == 0 ? "sin respuesta" : txt;
+        if (pisoContexto.indexOf(String.valueOf(PISO_ESPERADO)) < 0) {
+            log("AVISO: la imagen no trae el piso de contexto en " + PISO_ESPERADO
+                + "; el agente va a rechazar la ventana del modelo");
+        }
     }
 
     private String configModelo() {
@@ -359,7 +375,7 @@ public class MainActivity extends Activity {
             }
             log("API de control arriba en 127.0.0.1:" + PUERTO_CONTROL);
 
-            bajarPisoContexto();
+            leerPisoContexto();
 
             paso("Conectando Hermes con el modelo…");
             String config = configModelo();
@@ -894,6 +910,8 @@ public class MainActivity extends Activity {
             r.append("modelo: ").append(mod == null ? "ninguno" : (mod.length() / (1024L * 1024L)) + " MB").append("\n");
             r.append("ventana de contexto: ").append(ctxCache > 0 ? String.valueOf(ctxCache) : "sin decidir")
                     .append(" (cache ").append(kvQ4 ? "q4_0" : "q8_0").append(")").append("\n");
+            r.append("piso de contexto en el invitado: ").append(pisoContexto)
+                    .append(" (esperado ").append(PISO_ESPERADO).append(")").append("\n");
             r.append("estado: ").append(estado == null ? "?" : estado.getText()).append("\n");
             r.append("qemu: ").append(qemu == null ? "no lanzado" : "lanzado").append("\n");
             r.append("").append("\n").append("--- registro de la app ---").append("\n");

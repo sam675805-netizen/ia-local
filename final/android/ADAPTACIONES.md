@@ -158,3 +158,49 @@ la ruta de datos de la app se sustituye por `<datos-de-la-app>`.
 No se copia nada binario del proyecto original: ni el APK `HermesLinux-1.2.3`,
 ni `base.qcow2` de su release. Solo su receta y sus scripts del invitado, que
 son MIT.
+
+## 18. Piso de contexto: se baja en la imagen, no al vuelo
+En la corrida 16 el script imprimio que habia dejado
+`MINIMUM_CONTEXT_LENGTH = 8_192` dentro del invitado y Hermes igual exigio 64.000:
+
+    Model local has a context window of 8,192 tokens, which is below the minimum 64,000 required
+    File ".../agent/agent_init.py", line 1897, in _enforce_minimum_context
+
+La causa no era el `sed`: el gateway de Hermes arranca solo al encender el invitado
+(servicio `hermes-bootstrap` -> `init_bootstrap.sh` -> `start_agent.sh` ->
+`hermes gateway run`) e importa `agent.model_metadata` en ese momento. Un modulo ya
+cargado no cambia porque se edite el archivo: el proceso vivo seguia con 64.000.
+
+Donde se aplica ahora:
+
+- `traer-entorno.sh`, paso 2a: inserta `piso-contexto.sh` en la receta justo despues
+  de instalar Hermes y antes de `compileall` y del empaquetado. El `sed` corre dentro
+  del chroot, sobre la imagen recien instalada, y a continuacion se comprueba
+  importando el modulo en el invitado (`assert v == 8192`). Si la receta cambia y ya
+  no aparece el punto de insercion, la construccion se detiene con un mensaje claro:
+  nunca se salta el ajuste en silencio.
+- `traer-entorno.sh`, paso 2c: lee el archivo del disco **ya empaquetado**
+  (`debugfs` sobre `base.raw`, el mismo que va en el APK) y se detiene si el valor no
+  es 8_192. No basta con que el parche se haya ejecutado: se comprueba en el disco.
+- La receta queda fijada a un commit (`b1bcdc9e...`) para que el punto de insercion no
+  cambie por sorpresa.
+- `prueba-hermes.sh`: antes de arrancar el agente lee el valor dentro del invitado y
+  se detiene si no es 8192, en vez de repetir el mismo error.
+- La app ya no escribe nada: `leerPisoContexto()` solo lee el valor y lo pone en el
+  informe ("piso de contexto en el invitado: N (esperado 8192)").
+
+Lo demas que se aplica en caliente, revisado:
+
+- Los ajustes de `config.yaml` (modelo, url, ventana) si toman efecto despues del
+  arranque, porque se leen al abrir cada sesion del agente y no al importar el modulo.
+  Prueba: en la corrida 16 el propio error hablaba del modelo `local` con ventana
+  8.192, o sea que la config si habia llegado.
+- `/agent/config` responde `restartRequired: true`, y `/agent/start` **no** reinicia un
+  gateway que ya esta arriba (`start_agent.sh` sale si el pid vive). Por eso no se
+  depende de un reinicio: se escribe la config y se pregunta; si algun dia un ajuste
+  necesitara reinicio, la prueba lo mostraria en el estado del agente, que ahora queda
+  guardado en el diagnostico.
+
+Coste en la compilacion: dos importaciones de Python dentro del chroot (una para
+resolver la ruta del modulo y otra para comprobar el valor) y una lectura del disco.
+No se baja nada mas ni cambia el tamano de la imagen.

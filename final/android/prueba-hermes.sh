@@ -67,7 +67,7 @@ diagnostico() {
         echo "## Respuesta cruda"
         if [ -s "$RESP" ]; then cat "$RESP"; else echo "(vacía)"; fi
         echo
-        echo "## Versión de Hermes dentro del invitado"
+        echo "## Versión de Hermes y piso de contexto dentro del invitado"
         if [ -s "$VER" ]; then cat "$VER"; else echo "(no se pudo leer)"; fi
         echo
         echo "## Log del modelo en el host (/tmp/modelo.log)"
@@ -328,4 +328,5 @@ if [ "$CONTESTADO" = 1 ]; then
 fi
 MOTIVO="Hermes no contestó lo esperado en 3 intentos: la última respuesta (de $LARGO bytes) no trae '$PALABRA'"
 terminar 1
+
 

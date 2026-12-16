@@ -20,12 +20,38 @@ mkdir -p "$AQUI/libs" "$AQUI/assets"
 cd "$TRAB"
 
 echo "1/4 receta del invitado (MIT, romeomile/Hermes-Android-Linux)"
-PIN="${HERMES_ANDROID_COMMIT:-main}"
+# Pin a un commit concreto: el parche del piso de contexto (2a) se ancla a una
+# linea de la receta, y asi una corrida futura no cambia de receta por sorpresa.
+PIN="${HERMES_ANDROID_COMMIT:-b1bcdc9e4ea779380c4539abeeed761aa9c3c5ba}"
 rm -rf hermes-android
 git clone --depth 1 https://github.com/romeomile/Hermes-Android-Linux.git hermes-android
 if [ "$PIN" != "main" ]; then (cd hermes-android && git fetch --depth 1 origin "$PIN" && git checkout -q FETCH_HEAD); fi
 (cd hermes-android && git log -1 --format='   commit %H %ad')
 cp hermes-android/LICENSE "$AQUI/LICENSE-romeomile-Hermes-Android-Linux.txt"
+
+echo "2a/4 bajar el piso de contexto DENTRO de la imagen (antes de empaquetarla)"
+# Hermes exige una ventana minima de 64.000 tokens (agent/model_metadata.py:
+# MINIMUM_CONTEXT_LENGTH). Es politica de Hermes, no del modelo, y en un telefono
+# no cabe. Se baja a 8.192 aqui, cuando se construye la imagen, y no al vuelo:
+# el gateway carga ese modulo al arrancar, asi que editarlo con el invitado ya
+# encendido no cambia nada en el proceso que esta corriendo (eso es exactamente
+# lo que paso en la corrida 16).
+python3 - "$TRAB/hermes-android/image/build_guest_image.sh" "$AQUI/piso-contexto.sh" <<'PARCHERECETA'
+import sys
+receta, bloque_path = sys.argv[1], sys.argv[2]
+s = open(receta, encoding='utf-8').read()
+bloque = open(bloque_path, encoding='utf-8').read()
+ancla = ('guest_run /bin/sh -c "python3 -m pip install --break-system-packages '
+         '--no-index --find-links=/wheels --no-compile --upgrade aiohttp"\n')
+if 'PISO_CONTEXTO_IA_LOCAL' in s:
+    sys.exit('error: el ajuste del piso de contexto ya estaba en la receta')
+if ancla not in s:
+    sys.exit('error: la receta cambio y ya no encuentro donde insertar el ajuste '
+             'del piso de contexto (busque la instalacion de aiohttp)')
+s = s.replace(ancla, ancla + bloque, 1)
+open(receta, 'w', encoding='utf-8').write(s)
+print('   receta parcheada: el piso se escribe en la imagen antes de empaquetarla')
+PARCHERECETA
 
 echo "2/4 construir el disco con Hermes dentro (tarda)"
 bash hermes-android/image/build_guest_image.sh
@@ -66,6 +92,44 @@ INFO="$AQUI/imagen-info.txt"
     fi
 } > "$INFO" 2>&1
 cat "$INFO"
+
+echo "2c/4 comprobar que el piso quedo DENTRO del disco empaquetado"
+# No basta con que el parche se haya ejecutado: se lee el archivo del disco ya
+# empaquetado (el mismo que va en el APK) y se comprueba el valor. Si aqui no
+# esta, la compilacion se detiene: un APK con el piso viejo no sirve.
+PISO_EN_IMAGEN=""
+DISCO_LEER="$RAW"
+TEMP_RAW=""
+if [ ! -f "$DISCO_LEER" ] && [ -f "$AQUI/assets/base.qcow2" ]; then
+    # La receta no dejo el .raw: se lee el qcow2 que de verdad va en el APK,
+    # convertido a raw solo para esta comprobacion.
+    echo "   (no hay .raw de la receta: convierto el qcow2 para leerlo)"
+    TEMP_RAW="$TRAB/base-para-leer.raw"
+    if qemu-img convert -f qcow2 -O raw "$AQUI/assets/base.qcow2" "$TEMP_RAW" 2>/dev/null; then
+        DISCO_LEER="$TEMP_RAW"
+    else
+        DISCO_LEER=""
+    fi
+fi
+if [ -n "$DISCO_LEER" ] && [ -f "$DISCO_LEER" ]; then
+    for MOD in /usr/lib/python3.11/site-packages/agent/model_metadata.py \
+               /usr/lib/python3.12/site-packages/agent/model_metadata.py \
+               /usr/lib/python3.10/site-packages/agent/model_metadata.py; do
+        LINEA=$(debugfs -R "cat $MOD" "$DISCO_LEER" 2>/dev/null | grep -m1 'MINIMUM_CONTEXT_LENGTH = ' || true)
+        if [ -n "$LINEA" ]; then PISO_EN_IMAGEN="$MOD: $LINEA"; break; fi
+    done
+fi
+if [ -n "$TEMP_RAW" ]; then rm -f "$TEMP_RAW"; fi
+case "$PISO_EN_IMAGEN" in
+    *8_192*) echo "   piso en la imagen: $PISO_EN_IMAGEN  (OK)";;
+    *) echo "error: el disco empaquetado NO trae el piso de contexto en 8.192."
+       echo "       encontrado: ${PISO_EN_IMAGEN:-nada (no pude leer el modulo del disco)}"
+       exit 1;;
+esac
+{
+    echo "--- piso de contexto dentro de la imagen ---"
+    echo "$PISO_EN_IMAGEN"
+} >> "$INFO"
 
 ROOT_DEV=/dev/vda
 PARTICIONES=0
