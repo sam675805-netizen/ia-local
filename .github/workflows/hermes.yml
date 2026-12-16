@@ -146,7 +146,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -f prueba-hermes.txt prueba-hermes-respuesta.txt prueba-hermes-agente.log \
-            prueba-hermes-version.txt prueba-salida.txt construccion.txt 2>/dev/null
+            prueba-hermes-version.txt prueba-salida.txt construccion.txt \
+            final/android/imagen-info.txt final/android/assets/arranque.conf 2>/dev/null
           git commit -m "prueba de Hermes: $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "nada nuevo que guardar"
           # Se intenta la rama normal; si no entra (por ejemplo cuando la corrida
           # viene de un tag), queda en una rama propia, que también se puede leer.
