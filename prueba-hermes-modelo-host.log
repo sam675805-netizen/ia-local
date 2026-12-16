@@ -1,9 +1,9 @@
-0.00.001.360 I srv  llama_server: initializing ...
-0.00.002.421 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
-0.00.030.312 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
-0.00.031.816 I srv    load_model: loading model '/tmp/modelo.gguf'
-0.00.215.947 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
-0.00.651.728 I cmn          init: llama threadpool init, n_threads = 4
-0.00.798.038 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 8192, kv_unified = 'true'
-0.00.801.541 I srv  server_run_i: model loaded
-0.00.801.791 I srv  server_on_li: listening on http://0.0.0.0:8765
+0.00.001.876 I srv  llama_server: initializing ...
+0.00.003.571 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.037.198 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.038.917 I srv    load_model: loading model '/tmp/modelo.gguf'
+0.00.246.426 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.227.863 I cmn          init: llama threadpool init, n_threads = 4
+0.01.669.617 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 16384, kv_unified = 'true'
+0.01.674.552 I srv  server_run_i: model loaded
+0.01.674.764 I srv  server_on_li: listening on http://0.0.0.0:8765
