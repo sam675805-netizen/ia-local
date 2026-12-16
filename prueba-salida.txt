@@ -1,17 +1,17 @@
 == comprobaciones previas ==
 pwd: /home/runner/work/ia-local/ia-local
-script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 17234 Dec 16 18:38 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 17234 Dec 16 19:24 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
 tope global: 1500s
 assets: /home/runner/work/ia-local/ia-local/final/android/assets
-total 190888
--rw-r--r-- 1 runner runner        96 Dec 16 18:53 arranque.conf
--rw-r--r-- 1 runner runner 178257920 Dec 16 18:53 base.qcow2
--rw-r--r-- 1 runner runner   8710605 Dec 16 18:53 initramfs-virt
-drwxr-xr-x 2 runner runner      4096 Dec 16 18:54 modelo
--rw-r--r-- 1 runner runner   8483328 Dec 16 18:53 vmlinuz-virt
+total 190884
+-rw-r--r-- 1 runner runner        96 Dec 16 19:34 arranque.conf
+-rw-r--r-- 1 runner runner 178257920 Dec 16 19:34 base.qcow2
+-rw-r--r-- 1 runner runner   8710605 Dec 16 19:34 initramfs-virt
+drwxr-xr-x 2 runner runner      4096 Dec 16 19:36 modelo
+-rw-r--r-- 1 runner runner   8483328 Dec 16 19:34 vmlinuz-virt
 == cómo se va a arrancar ==
 ROOT_DEV=/dev/vda ROOT_FSTYPE=ext4
-línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797447293 quiet
+línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797449794 quiet
 # cómo arrancar el disco que viene en assets/
 ROOT_DEV=/dev/vda
 ROOT_FSTYPE=ext4
@@ -36,7 +36,7 @@ Child node '/file':
     disk size: 170 MiB
 == arrancando el invitado ==
 --- copia del disco ---
-image: /tmp/tmp.8zadXMVoRG/disco.qcow2
+image: /tmp/tmp.GdbxZSJP5L/disco.qcow2
 file format: qcow2
 virtual size: 6 GiB (6442450944 bytes)
 disk size: 170 MiB
@@ -49,14 +49,14 @@ Format specific information:
     corrupt: false
     extended l2: false
 esperando la API de control en 127.0.0.1:17080 (presupuesto 300s)
-control arriba a los 42s
+control arriba a los 31s
 {"status":"ok","agent":"stopped","agentPort":8642,"script":true}
 versión: {"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
 tamano del prompt: {"stdout":"Prompt-size breakdown (platform=cli, model=unset)\n\n  System prompt total :   12,940 B  (12.6 KB, 12,876 chars)\n\n  Major blocks:\n    skills index       :    5,364 B  (5.2 KB)\n    memory             :        0 B  (0.0 KB)\n    user profile       :        0 B  (0.0 KB)\n\n  Prompt tiers:\n    stable (identity/guidance/skills)   :    6,180 B  (6.0 KB)\n    context (AGENTS.md/cwd files)       :        0 B  (0.0 KB)\n    volatile (memory/profile/timestamp) :    6,758 B  (6.6 KB)\n\n  Tool schemas         :   29,814 B  (29.1 KB, 17 tools)\n\n  Toolsets by size (tool-schema JSON, largest first):\n    toolset                tools      schema\n    file                       4     5,404 B  (5.3 KB)\n    delegation                 1     4,423 B  (4.3 KB)\n    skills                     3     3,606 B  (3.5 KB)\n    terminal                   1     3,371 B  (3.3 KB)\n    memory                     1     3,296 B  (3.2 KB)\n    (unknown)                  3     3,125 B  (3.1 KB)\n    code_execution             1     3,009 B  (2.9 KB)\n    web                        2     1,910 B  (1.9 KB)\n    clarify                    1     1,636 B  (1.6 KB)\n\n  Skills by size (SKILL.md on-disk = read cost; index cost = attributed always-on bytes, largest first):\n    skill                          SKILL.md  index cost\n    humanizer                      34,463 B        65 B\n    claude-code                    34,281 B        70 B\n    p5js                           27,534 B        62 B\n 
 == eslabón 1: el modelo del host en http://127.0.0.1:8765/v1 ==
 {"models":[{"name":"/tmp/modelo.gguf","model":"/tmp/modelo.gguf","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization
 == eslabón 2: el invitado llega a http://10.0.2.2:8765/v1 ==
-{"stdout":"{\"choices\":[{\"finish_reason\":\"length\",\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning_content\":\"Okay, the user just said \\\"Di hola\\\". Let me think\"}}],\"created\":1797447443,\"model\":\"/tmp/modelo.gguf\",\"system_fingerprint\":\"b1-3be4d10\",\"object\":\"chat.completion\",\"usage\":{\"completion_tokens\":16,\"prompt_tokens\":11,\"total_tokens\":27,\"prompt_tokens_details\":{\"cached_tokens\":0}},\"id\":\"chatcmpl-3QJj27itm44AwgGwct0srVrxeDLO1Z6B\",\"timings\":{\"cache_n\":0,\"prompt_n\":11,\"prompt_ms\":333.713,\"prompt_per_token_ms\":30.337545454545456,\"prompt_per_second\":32.962455762886066,\"predicted_n\":16,\"predicted_ms\":895.116,\"predicted_per_token_ms\":59.6744,\"predicted_per_second\":16.75760460096792}}","stderr":"","exitCode":0,"timedOut":false}
+{"stdout":"{\"choices\":[{\"finish_reason\":\"length\",\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning_content\":\"Okay, the user just said \\\"Di hola\\\". First, I\"}}],\"created\":1797449886,\"model\":\"/tmp/modelo.gguf\",\"system_fingerprint\":\"b1-6924756\",\"object\":\"chat.completion\",\"usage\":{\"completion_tokens\":16,\"prompt_tokens\":11,\"total_tokens\":27,\"prompt_tokens_details\":{\"cached_tokens\":0}},\"id\":\"chatcmpl-imeJA1hC62Gz0njnzD1ZM1LdIxoK2LCa\",\"timings\":{\"cache_n\":0,\"prompt_n\":11,\"prompt_ms\":318.711,\"prompt_per_token_ms\":28.973727272727274,\"prompt_per_second\":34.51402681426119,\"predicted_n\":16,\"predicted_ms\":420.428,\"predicted_per_token_ms\":28.028533333333332,\"predicted_per_second\":35.677928206494336}}","stderr":"","exitCode":0,"timedOut":false}
 eslabón 2 OK: el invitado recibió una respuesta del modelo
 piso de contexto dentro del invitado: {"stdout":"MINIMUM_CONTEXT_LENGTH = 8_192\n","stderr":"","exitCode":0,"timedOut":false}
 == apuntando Hermes al modelo del teléfono ==
@@ -64,13 +64,13 @@ piso de contexto dentro del invitado: {"stdout":"MINIMUM_CONTEXT_LENGTH = 8_192\
 == arrancando el agente ==
 {"ok":true,"started":false,"portOpen":true}
 esperando el puerto del agente en 127.0.0.1:18642 (presupuesto 300s)
-agente arriba a los 197s
+agente arriba a los 130s
 == intento 1 de 3: preguntándole a Hermes (hasta 600s) ==
 ----- respuesta cruda (intento 1) -----
-{"id": "chatcmpl-6ea6f962b0434d4d9f2511aa69e05", "object": "chat.completion", "created": 1797447490, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "4"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 9902, "completion_tokens": 161, "total_tokens": 10063}}
+{"id": "chatcmpl-ac89648697ec4b3fa4be3a7f5fa33", "object": "chat.completion", "created": 1797449924, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "4"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 9902, "completion_tokens": 123, "total_tokens": 10025}}
 
 ---------------------------------------------
-PRUEBA OK: Hermes contestó la palabra esperada en el intento 1, a los 669s.
+PRUEBA OK: Hermes contestó la palabra esperada en el intento 1, a los 375s.
 
 diagnóstico escrito en: /home/runner/work/ia-local/ia-local/prueba-hermes.txt
 exit=0 (124 = lo cortó el tope de 900s)

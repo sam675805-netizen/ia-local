@@ -1,0 +1,440 @@
+# Prueba de Hermes — corrida #20
+
+commit: 4c2f644dab324508a50704c82b88dfb2a5015a6a · release pedido: hermes-11
+guardado: 2026-12-16T19:44:53Z
+
+# Prueba de Hermes
+
+fecha: 2026-12-16T19:42:50Z
+resultado: OK, Hermes contestó
+fase donde quedó: pregunta
+motivo: (sin motivo registrado)
+segundos que duró: 376 (tope del script: 1500s)
+
+## Pregunta
+¿Cuanto es 2+2? Responde solo con el resultado, en letras, sin nada mas.
+palabra esperada en la respuesta: cuatro (intentos usados: 1 de 3)
+
+## Respuesta cruda
+{"id": "chatcmpl-ac89648697ec4b3fa4be3a7f5fa33", "object": "chat.completion", "created": 1797449924, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "4"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 9902, "completion_tokens": 123, "total_tokens": 10025}}
+## Versión de Hermes y piso de contexto dentro del invitado
+{"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}tamano del prompt (hermes prompt-size): {"stdout":"Prompt-size breakdown (platform=cli, model=unset)\n\n  System prompt total :   12,940 B  (12.6 KB, 12,876 chars)\n\n  Major blocks:\n    skills index       :    5,364 B  (5.2 KB)\n    memory             :        0 B  (0.0 KB)\n    user profile       :        0 B  (0.0 KB)\n\n  Prompt tiers:\n    stable (identity/guidance/skills)   :    6,180 B  (6.0 KB)\n    context (AGENTS.md/cwd files)       :        0 B  (0.0 KB)\n    volatile (memory/profile/timestamp) :    6,758 B  (6.6 KB)\n\n  Tool schemas         :   29,814 B  (29.1 KB, 17 tools)\n\n  Toolsets by size (tool-schema JSON, largest first):\n    toolset                tools      schema\n    file                       4     5,404 B  (5.3 KB)\n    delegation                 1     4,423 B  (4.3 KB)\n    skills                     3     3,606 B  (3.5 KB)\n    terminal                   1     3,371 B  (3.3 KB)\n    memory                     1     3,296 B  (3.2 KB)\n    (unknown)                  3     3,125 B  (3.1 KB)\n    code_execution             1     3,009 B  (2.9 KB)\n    web                        2     1,910 B  (1.9 KB)\n    clarify                    1     1,636 B  (1.6 KB)\n\n  Skills by size (SKILL.md on-disk = read cost; index cost = attributed always-on bytes, largest first):\n    skill                          SKILL.md  index cost\n    humanizer                      34,463 B        65 B\n    claude-code                    34,281 B        70 B\n    p5js                           27,534 B        62 B\n    claude-design                  25,117 B        78 B\n    llm-wiki                       20,121 B        73 B\n    xurl                           16,345 B        72 B\n    computer-use                   15,819 B        75 B\n    ascii-video                    15,011 B        77 B\n    simplify-code                  14,696 B        69 B\n    notion                         14,629 B        72 B\n","stderr":"","exitCode":0,"timedOut":false}
+
+## Log del modelo en el host (/tmp/modelo.log)
+0.00.001.265 I srv  llama_server: initializing ...
+0.00.002.339 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.003.899 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.005.284 I srv    load_model: loading model '/tmp/modelo.gguf'
+0.00.218.387 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.01.191.585 I cmn          init: llama threadpool init, n_threads = 4
+0.01.577.993 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 16384, kv_unified = 'false'
+0.01.582.882 I srv  server_run_i: model loaded
+0.01.583.096 I srv  server_on_li: listening on http://0.0.0.0:8765
+8.00.248.430 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+8.00.248.554 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+8.00.987.772 I slot print_timing: id  0 | task 0 | prompt eval time =     318.71 ms /    11 tokens (   28.97 ms per token,    34.51 tokens per second)
+8.00.987.780 I slot print_timing: id  0 | task 0 |        eval time =     420.43 ms /    16 tokens (   28.03 ms per token,    35.68 tokens per second)
+8.00.987.781 I slot print_timing: id  0 | task 0 |       total time =     739.14 ms /    27 tokens
+8.00.987.786 I slot print_timing: id  0 | task 0 |    graphs reused =         15
+8.00.987.787 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+8.00.987.823 I slot      release: id  0 | task 0 | stop processing: n_tokens = 26, truncated = 0
+8.56.598.320 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 26, t_last = 925179981
+8.56.600.564 I slot launch_slot_: id  0 | task 17 | processing task, is_child = 0
+8.58.341.694 I slot print_timing: id  0 | task 17 | prompt eval time =    1561.78 ms /   260 tokens (    6.01 ms per token,   166.48 tokens per second)
+8.58.341.702 I slot print_timing: id  0 | task 17 |        eval time =     179.31 ms /     7 tokens (   29.88 ms per token,    33.46 tokens per second)
+8.58.341.703 I slot print_timing: id  0 | task 17 |       total time =    1741.09 ms /   267 tokens
+8.58.341.705 I slot print_timing: id  0 | task 17 |    graphs reused =         20
+8.58.341.705 I slot print_timing: id  0 | task 17 |   graph reallocs =          0    /     0        (same size) / (changed size)
+8.58.342.239 I slot      release: id  0 | task 17 | stop processing: n_tokens = 267, truncated = 0
+8.58.342.261 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 267, t_last = 982534401
+8.58.368.479 I slot launch_slot_: id  0 | task 19 | processing task, is_child = 0
+9.16.135.317 I slot print_timing: id  0 | task 19 | prompt processing, n_tokens =   2048, progress = 0.21, t =  17.77 s / 115.27 tokens per second
+9.45.744.941 I slot print_timing: id  0 | task 19 | prompt processing, n_tokens =   4096, progress = 0.41, t =  47.38 s / 86.46 tokens per second
+10.27.570.509 I slot print_timing: id  0 | task 19 | prompt processing, n_tokens =   6144, progress = 0.62, t =  89.20 s / 68.88 tokens per second
+11.20.438.012 I slot print_timing: id  0 | task 19 | prompt processing, n_tokens =   8192, progress = 0.83, t = 142.07 s / 57.66 tokens per second
+12.36.946.490 I slot print_timing: id  0 | task 19 | n_gen =    100, tg =   4.41 t/s, tg_3s =   4.45 t/s
+12.40.002.591 I slot print_timing: id  0 | task 19 | n_gen =    108, tg =   4.20 t/s, tg_3s =   2.62 t/s
+12.43.097.947 I slot print_timing: id  0 | task 19 | n_gen =    122, tg =   4.23 t/s, tg_3s =   4.52 t/s
+12.43.352.308 I slot print_timing: id  0 | task 19 | prompt eval time =  196127.69 ms /  9898 tokens (   19.81 ms per token,    50.47 tokens per second)
+12.43.352.316 I slot print_timing: id  0 | task 19 |        eval time =   28855.99 ms /   123 tokens (  236.52 ms per token,     4.23 tokens per second)
+12.43.352.317 I slot print_timing: id  0 | task 19 |       total time =  224983.68 ms / 10021 tokens
+12.43.352.318 I slot print_timing: id  0 | task 19 |    graphs reused =        140
+12.43.352.319 I slot print_timing: id  0 | task 19 |   graph reallocs =          0    /     0        (same size) / (changed size)
+12.43.359.156 I slot      release: id  0 | task 19 | stop processing: n_tokens = 10024, truncated = 0
+
+## Log de la API de control dentro del invitado (/var/log/control-api.log)
+{"stdout":"/bootstrap/api_server.py:429: DeprecationWarning: \n        on_event is deprecated, use lifespan dependencies instead.\n\n        Read more about it in the\n        [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).\n        \n  @app.on_event(\"startup\")\nINFO:     Started server process [1355]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://0.0.0.0:7080 (Press CTRL+C to quit)\nINFO:     127.0.0.1:58206 - \"GET /health HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:41876 - \"GET /health HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:41878 - \"GET /health HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:41880 - \"POST /vm/exec HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:41892 - \"POST /vm/exec HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:37996 - \"POST /vm/exec HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:38004 - \"POST /vm/exec HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:38008 - \"POST /agent/config HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:41538 - \"POST /agent/start HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:41542 - \"GET /agent/log?lines=60 HTTP/1.1\" 200 OK\nINFO:     10.0.2.2:51792 - \"GET /agent/log?lines=60 HTTP/1.1\" 200 OK\n","stderr":"","exitCode":0,"timedOut":false}
+## Últimas 40 líneas del log del agente
+{"log":"│           ☤ Hermes Gateway Starting...                 │\n├─────────────────────────────────────────────────────────┤\n│  Messaging platforms + cron scheduler                    │\n│  Press Ctrl+C to stop                                   │\n└─────────────────────────────────────────────────────────┘\n\n2026-12-16 19:37:24,357 WARNING hermes_state: state.db: linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 19:37:28,342 WARNING gateway.run: No env user allowlists configured. Messaging platforms default to pairing/allowlist policies and will deny unknown senders unless you configure platform allowlists (e.g., TELEGRAM_ALLOWED_USERS=your_id) or explicitly opt in with GATEWAY_ALLOW_ALL_USERS=true plus dm_policy/group_policy: open on the platform.\n2026-12-16 19:37:30,125 WARNING hermes_state: response_store.db: linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 19:37:30,643 WARNING hermes_state: runs_idempotency.db: linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 19:37:31,215 WARNING gateway.platforms.api_server: [Api_Server] API server is network-accessible (0.0.0.0) AND the terminal backend is 'local' (unsandboxed). Agent work dispatched through this endpoint runs as the host user with full terminal/file access. Strongly consider a sandboxed backend (terminal.backend: docker) and firewalling this port to trusted networks only.\n2026-12-16 19:37:44,264 WARNING tools.registry: check_fn _a2a_tools_available returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:44,665 WARNING tools.registry: check_fn check_browser_back_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:44,976 WARNING tools.registry: check_fn _browser_cdp_check returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:45,191 WARNING tools.registry: check_fn check_browser_click_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:45,437 WARNING tools.registry: check_fn check_browser_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:45,725 WARNING tools.registry: check_fn _browser_dialog_check returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:45,797 WARNING tools.registry: check_fn is_browser_use_cli_mode returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:46,126 WARNING tools.registry: check_fn check_browser_navigate_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:46,314 WARNING tools.registry: check_fn check_browser_press_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:46,622 WARNING tools.registry: check_fn check_browser_scroll_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:46,907 WARNING tools.registry: check_fn check_browser_snapshot_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:47,124 WARNING tools.registry: check_fn check_browser_type_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:47,806 WARNING tools.registry: check_fn check_browser_vision_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:47,971 WARNING tools.registry: check_fn check_computer_use_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:47,998 WARNING tools.registry: check_fn check_discord_tool_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:48,155 WARNING tools.registry: check_fn _check_feishu returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:48,175 WARNING tools.registry: check_fn _check_ha_available returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:48,378 WARNING tools.registry: check_fn check_image_generation_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:48,842 WARNING tools.registry: check_fn _connectors_available returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:48,887 WARNING tools.registry: check_fn check_react_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:49,066 WARNING tools.registry: check_fn _check_spotify_available returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:49,306 WARNING tools.registry: check_fn check_tts_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:49,359 WARNING agent.auxiliary_client: Auxiliary: marking openrouter unhealthy for 60s (payment / credit error). Subsequent auxiliary calls will skip it until 19:38:49.\n2026-12-16 19:37:49,735 WARNING agent.auxiliary_client: Auxiliary Nous client unavailable: no Nous authentication found (run: hermes auth).\n2026-12-16 19:37:49,764 WARNING agent.auxiliary_client: Auxiliary: marking nous unhealthy for 60s (payment / credit error). Subsequent auxiliary calls will skip it until 19:38:49.\n2026-12-16 19:37:49,788 WARNING agent.auxiliary_client: resolve_provider_client: nous requested but Nous Portal not configured (run: hermes auth)\n2026-12-16 19:37:49,853 WARNING agent.auxiliary_client: Auxiliary: marking openrouter unhealthy for 60s (payment / credit error). Subsequent auxiliary calls will skip it until 19:38:49.\n2026-12-16 19:37:50,071 WARNING agent.auxiliary_client: Auxiliary Nous client unavailable: no Nous authentication found (run: hermes auth).\n2026-12-16 19:37:50,102 WARNING agent.auxiliary_client: Auxiliary: marking nous unhealthy for 60s (payment / credit error). Subsequent auxiliary calls will skip it until 19:38:50.\n2026-12-16 19:37:50,106 WARNING agent.auxiliary_client: resolve_provider_client: nous requested but Nous Portal not configured (run: hermes auth)\n2026-12-16 19:37:50,127 WARNING tools.registry: check_fn check_video_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:50,406 WARNING tools.registry: check_fn check_video_generation_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:50,695 WARNING agent.auxiliary_client: Auxiliary: marking openrouter unhealthy for 60s (payment / credit error). Subsequent auxiliary calls will skip it until 19:38:50.\n2026-12-16 19:37:50,869 WARNING agent.auxiliary_client: Auxiliary Nous client unavailable: no Nous authentication found (run: hermes auth).\n2026-12-16 19:37:50,881 WARNING agent.auxiliary_client: Auxiliary: marking nous unhealthy for 60s (payment / credit error). Subsequent auxiliary calls will skip it until 19:38:50.\n2026-12-16 19:37:50,895 WARNING agent.auxiliary_client: resolve_provider_client: nous requested but Nous Portal not configured (run: hermes auth)\n2026-12-16 19:37:50,984 WARNING agent.auxiliary_client: Auxiliary: marking openrouter unhealthy for 60s (payment / credit error). Subsequent auxiliary calls will skip it until 19:38:50.\n2026-12-16 19:37:51,247 WARNING agent.auxiliary_client: Auxiliary Nous client unavailable: no Nous authentication found (run: hermes auth).\n2026-12-16 19:37:51,269 WARNING agent.auxiliary_client: Auxiliary: marking nous unhealthy for 60s (payment / credit error). Subsequent auxiliary calls will skip it until 19:38:51.\n2026-12-16 19:37:51,280 WARNING agent.auxiliary_client: resolve_provider_client: nous requested but Nous Portal not configured (run: hermes auth)\n2026-12-16 19:37:51,285 WARNING tools.registry: check_fn check_vision_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:52,423 WARNING tools.registry: check_fn check_x_search_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:52,498 WARNING tools.registry: check_fn _check_xai_video_requirements returned False; dependent tools will be unavailable this turn\n2026-12-16 19:37:52,891 WARNING tools.registry: check_fn _check_yuanbao returned False; dependent tools will be unavailable this turn\n2026-12-16 19:38:00,025 WARNING hermes_state: shared-state.db (hosted_rooms): linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 19:38:00,295 WARNING hermes_state: shared-state.db (room policy checkpoint): linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 19:38:02,247 WARNING hermes_state: state.db (delivery_ledger): linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 19:38:04,491 WARNING hermes_state: cron/executions.db: linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database.\n2026-12-16 19:38:09,607 WARNING hermes_state: kanban.db (kanban.db): linked SQLite 3.44.2 (interpreter /usr/bin/python3) is vulnerable to the WAL-reset corruption bug (https://sqlite.org/wal.html#walresetbug) — using journal_mode=DELETE instead of enabling WAL. Upgrade to SQLite 3.51.3+ (or backports 3.50.7 / 3.44.6); Hermes-managed installs can repair the embedded runtime with `hermes update`. See `hermes doctor`. This warning fires once per process per database."}
+## Últimas 40 líneas del arranque de QEMU
+
+ * /proc is already mounted
+ * Mounting /run ... [ ok ]
+ * /run/openrc: creating directory
+ * /run/lock: creating directory
+ * /run/lock: correcting owner
+ * Caching service dependencies ... [ ok ]
+ * Remounting /dev according to fstab ... [ ok ]
+ * Mounting /dev/mqueue ... [ ok ]
+ * Loading modules ...modprobe: can't change directory to '/lib/modules': No such file or directory
+modprobe: can't change directory to '/lib/modules': No such file or directory
+ [ ok ]
+ * Checking local filesystems  ... [ ok ]
+ * Remounting filesystems ... [ ok ]
+ * Mounting local filesystems ... [ ok ]
+ * Configuring kernel parameters ...sysctl: cannot stat /proc/sys/net/ipv6/conf/all/accept_redirects: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/accept_source_route: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/use_tempaddr: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/use_tempaddr: No such file or directory
+ [ ok ]
+ * Migrating /var/lock to /run/lock ... [ ok ]
+ * Creating user login records ... [ ok ]
+ * Setting hostname ... [ ok ]
+ * Setting system clock using the hardware clock [UTC] ... [ ok ]
+ * Starting busybox syslog ... [ ok ]
+ * Starting networking ... *   lo ... [ ok ]
+ *   eth0 ... [ ok ]
+ * Starting Hermes guest services ...=== Hermes Android Linux guest bootstrap ===
+token received from the kernel command line
+agent config prepared (api_server on 0.0.0.0:8642)
+The filesystem is already 1572864 (4k) blocks long.  Nothing to do!
+
+[ready] root filesystem 5960 MB, 5476 MB free
+starting the control API on 0.0.0.0:7080
+agent started (pid 1360)
+[ready] control-api
+[ready] agent (port 8642 after 19s)
+=== bootstrap complete ===
+ [ ok ]
+qemu-system-aarch64: terminating on signal 15 from pid 8142 (bash)
+
+## Eslabón 1: modelo en el host
+{"models":[{"name":"/tmp/modelo.gguf","model":"/tmp/modelo.gguf","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization_level":""}}],"object":"list","data":[{"id":"/tmp/modelo.gguf","aliases":["/tmp/modelo.gguf"],"tags":[],"object":"model","architecture":{"input_modalities":["text"],"output_modalities":["text"]},"created":1797449885,"owned_by":"llamacpp","meta":{"vocab_type":2,"n_vocab":151936,"n_ctx":16384,"n_ctx_train":40960,"n_embd":1024,"n_params":596049920,"size":390753280,"ftype":"Q4_K - Medium"}}]}
+## Eslabón 2: el invitado alcanza el modelo
+{"stdout":"{\"choices\":[{\"finish_reason\":\"length\",\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning_content\":\"Okay, the user just said \\\"Di hola\\\". First, I\"}}],\"created\":1797449886,\"model\":\"/tmp/modelo.gguf\",\"system_fingerprint\":\"b1-6924756\",\"object\":\"chat.completion\",\"usage\":{\"completion_tokens\":16,\"prompt_tokens\":11,\"total_tokens\":27,\"prompt_tokens_details\":{\"cached_tokens\":0}},\"id\":\"chatcmpl-imeJA1hC62Gz0njnzD1ZM1LdIxoK2LCa\",\"timings\":{\"cache_n\":0,\"prompt_n\":11,\"prompt_ms\":318.711,\"prompt_per_token_ms\":28.973727272727274,\"prompt_per_second\":34.51402681426119,\"predicted_n\":16,\"predicted_ms\":420.428,\"predicted_per_token_ms\":28.028533333333332,\"predicted_per_second\":35.677928206494336}}","stderr":"","exitCode":0,"timedOut":false}
+## Línea de kernel usada
+console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797449794 quiet
+
+## Información de las imágenes
+--- base.qcow2 ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+--- copia que se arrancó ---
+image: /tmp/tmp.GdbxZSJP5L/disco.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 228 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+--- imagen-info.txt (tabla de particiones y sistema de archivos) ---
+== imagen-info 2026-12-16T19:34:59Z ==
+--- qemu-img info del base.qcow2 ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+--- tamaño del archivo ---
+/home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2 178257920 bytes
+--- tabla de particiones (sfdisk -d) ---
+sfdisk: /tmp/tmp.dWUbr4ACd3/hermes-android/.image-build/base.raw: does not contain a recognized partition table
+--- fdisk -l ---
+Disk /tmp/tmp.dWUbr4ACd3/hermes-android/.image-build/base.raw: 6 GiB, 6442450944 bytes, 12582912 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+--- tipo de sistema de archivos (blkid -p) ---
+/tmp/tmp.dWUbr4ACd3/hermes-android/.image-build/base.raw: LABEL="hermes-root" UUID="830425a8-9bda-48e9-a485-4dc10a4d7e95" VERSION="1.0" FSBLOCKSIZE="4096" BLOCK_SIZE="4096" FSLASTBLOCK="1572864" FSSIZE="6442450944" TYPE="ext4" USAGE="filesystem"
+--- cabecera ext4 (dumpe2fs -h) ---
+dumpe2fs 1.47.2 (1-Jan-2025)
+Filesystem volume name:   hermes-root
+Last mounted on:          <not available>
+Filesystem UUID:          830425a8-9bda-48e9-a485-4dc10a4d7e95
+Filesystem magic number:  0xEF53
+Filesystem revision #:    1 (dynamic)
+Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
+Filesystem flags:         signed_directory_hash 
+Default mount options:    user_xattr acl
+Filesystem state:         clean
+Errors behavior:          Continue
+Filesystem OS type:       Linux
+Inode count:              393216
+Block count:              1572864
+Reserved block count:     0
+Overhead clusters:        47208
+Free blocks:              1405891
+Free inodes:              372647
+First block:              0
+Block size:               4096
+Fragment size:            4096
+Group descriptor size:    64
+Reserved GDT blocks:      767
+Blocks per group:         32768
+Fragments per group:      32768
+Inodes per group:         8192
+Inode blocks per group:   512
+Flex block group size:    16
+Filesystem created:       Wed Dec 16 19:34:39 2026
+
+## Entorno donde corrió
+carpeta del script: /home/runner/work/ia-local/ia-local/final/android
+carpeta de assets: /home/runner/work/ia-local/ia-local/final/android/assets
+usuario: runner uid: 1001
+directorio actual: /home/runner/work/ia-local/ia-local
+qemu-system-aarch64: /usr/bin/qemu-system-aarch64
+qemu-img: /usr/bin/qemu-img
+curl: /usr/bin/curl
+permiso del script: -rw-r--r-- 1 runner runner 17234 Dec 16 19:24 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh
+archivos en assets:
+total 190884
+-rw-r--r-- 1 runner runner        96 Dec 16 19:34 arranque.conf
+-rw-r--r-- 1 runner runner 178257920 Dec 16 19:34 base.qcow2
+-rw-r--r-- 1 runner runner   8710605 Dec 16 19:34 initramfs-virt
+drwxr-xr-x 2 runner runner      4096 Dec 16 19:36 modelo
+-rw-r--r-- 1 runner runner   8483328 Dec 16 19:34 vmlinuz-virt
+
+## Salida completa del script
+== comprobaciones previas ==
+pwd: /home/runner/work/ia-local/ia-local
+script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 17234 Dec 16 19:24 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+tope global: 1500s
+assets: /home/runner/work/ia-local/ia-local/final/android/assets
+total 190884
+-rw-r--r-- 1 runner runner        96 Dec 16 19:34 arranque.conf
+-rw-r--r-- 1 runner runner 178257920 Dec 16 19:34 base.qcow2
+-rw-r--r-- 1 runner runner   8710605 Dec 16 19:34 initramfs-virt
+drwxr-xr-x 2 runner runner      4096 Dec 16 19:36 modelo
+-rw-r--r-- 1 runner runner   8483328 Dec 16 19:34 vmlinuz-virt
+== cómo se va a arrancar ==
+ROOT_DEV=/dev/vda ROOT_FSTYPE=ext4
+línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797449794 quiet
+# cómo arrancar el disco que viene en assets/
+ROOT_DEV=/dev/vda
+ROOT_FSTYPE=ext4
+PARTICIONES=0
+--- qemu-img info del disco ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+== arrancando el invitado ==
+--- copia del disco ---
+image: /tmp/tmp.GdbxZSJP5L/disco.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+esperando la API de control en 127.0.0.1:17080 (presupuesto 300s)
+control arriba a los 31s
+{"status":"ok","agent":"stopped","agentPort":8642,"script":true}
+versión: {"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
+tamano del prompt: {"stdout":"Prompt-size breakdown (platform=cli, model=unset)\n\n  System prompt total :   12,940 B  (12.6 KB, 12,876 chars)\n\n  Major blocks:\n    skills index       :    5,364 B  (5.2 KB)\n    memory             :        0 B  (0.0 KB)\n    user profile       :        0 B  (0.0 KB)\n\n  Prompt tiers:\n    stable (identity/guidance/skills)   :    6,180 B  (6.0 KB)\n    context (AGENTS.md/cwd files)       :        0 B  (0.0 KB)\n    volatile (memory/profile/timestamp) :    6,758 B  (6.6 KB)\n\n  Tool schemas         :   29,814 B  (29.1 KB, 17 tools)\n\n  Toolsets by size (tool-schema JSON, largest first):\n    toolset                tools      schema\n    file                       4     5,404 B  (5.3 KB)\n    delegation                 1     4,423 B  (4.3 KB)\n    skills                     3     3,606 B  (3.5 KB)\n    terminal                   1     3,371 B  (3.3 KB)\n    memory                     1     3,296 B  (3.2 KB)\n    (unknown)                  3     3,125 B  (3.1 KB)\n    code_execution             1     3,009 B  (2.9 KB)\n    web                        2     1,910 B  (1.9 KB)\n    clarify                    1     1,636 B  (1.6 KB)\n\n  Skills by size (SKILL.md on-disk = read cost; index cost = attributed always-on bytes, largest first):\n    skill                          SKILL.md  index cost\n    humanizer                      34,463 B        65 B\n    claude-code                    34,281 B        70 B\n    p5js                           27,534 B        62 B\n 
+== eslabón 1: el modelo del host en http://127.0.0.1:8765/v1 ==
+{"models":[{"name":"/tmp/modelo.gguf","model":"/tmp/modelo.gguf","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization
+== eslabón 2: el invitado llega a http://10.0.2.2:8765/v1 ==
+{"stdout":"{\"choices\":[{\"finish_reason\":\"length\",\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"\",\"reasoning_content\":\"Okay, the user just said \\\"Di hola\\\". First, I\"}}],\"created\":1797449886,\"model\":\"/tmp/modelo.gguf\",\"system_fingerprint\":\"b1-6924756\",\"object\":\"chat.completion\",\"usage\":{\"completion_tokens\":16,\"prompt_tokens\":11,\"total_tokens\":27,\"prompt_tokens_details\":{\"cached_tokens\":0}},\"id\":\"chatcmpl-imeJA1hC62Gz0njnzD1ZM1LdIxoK2LCa\",\"timings\":{\"cache_n\":0,\"prompt_n\":11,\"prompt_ms\":318.711,\"prompt_per_token_ms\":28.973727272727274,\"prompt_per_second\":34.51402681426119,\"predicted_n\":16,\"predicted_ms\":420.428,\"predicted_per_token_ms\":28.028533333333332,\"predicted_per_second\":35.677928206494336}}","stderr":"","exitCode":0,"timedOut":false}
+eslabón 2 OK: el invitado recibió una respuesta del modelo
+piso de contexto dentro del invitado: {"stdout":"MINIMUM_CONTEXT_LENGTH = 8_192\n","stderr":"","exitCode":0,"timedOut":false}
+== apuntando Hermes al modelo del teléfono ==
+{"ok":true,"env":[],"settings":["model.provider","model.base_url","model.default","model.api_key","model.context_length"],"restartRequired":true}
+== arrancando el agente ==
+{"ok":true,"started":false,"portOpen":true}
+esperando el puerto del agente en 127.0.0.1:18642 (presupuesto 300s)
+agente arriba a los 130s
+== intento 1 de 3: preguntándole a Hermes (hasta 600s) ==
+----- respuesta cruda (intento 1) -----
+{"id": "chatcmpl-ac89648697ec4b3fa4be3a7f5fa33", "object": "chat.completion", "created": 1797449924, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "4"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 9902, "completion_tokens": 123, "total_tokens": 10025}}
+
+---------------------------------------------
+PRUEBA OK: Hermes contestó la palabra esperada en el intento 1, a los 375s.
+
+## Compilación y firma
+paso de la llave: success
+paso del entorno: success
+paso de compilar: success
+paso de verificar el APK: success
+paso de publicar: success
+
+== antes de compilar 2026-12-16T19:42:51Z ==
+pwd: /home/runner/work/ia-local/ia-local
+paso de la llave: success
+java: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64/bin/java
+unzip: /usr/bin/unzip
+curl: /usr/bin/curl
+zip: /usr/bin/zip
+keystore: /home/runner/work/_temp/firma.jks existe=si
+contraseña del keystore configurada: si
+alias: mundocubos
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   61G   84G  43% /
+total 160
+-rw-r--r-- 1 runner runner 13505 Dec 16 19:24 ADAPTACIONES.md
+-rw-r--r-- 1 runner runner  1162 Dec 16 19:24 AndroidManifest.xml
+-rw-r--r-- 1 runner runner  2003 Dec 16 19:24 InformeProvider.java
+-rw-r--r-- 1 runner runner  2693 Dec 16 19:24 LEEME.md
+-rw-r--r-- 1 runner runner  1848 Dec 16 19:24 LICENSE
+-rw-r--r-- 1 root   root    1062 Dec 16 19:30 LICENSE-romeomile-Hermes-Android-Linux.txt
+-rw-r--r-- 1 runner runner 47416 Dec 16 19:24 MainActivity.java
+drwxr-xr-x 3 runner runner  4096 Dec 16 19:36 assets
+-rw-r--r-- 1 runner runner  4688 Dec 16 19:24 build.sh
+drwxr-xr-x 2 runner runner  4096 Dec 16 19:24 icono
+-rw-r--r-- 1 root   root    2904 Dec 16 19:34 imagen-info.txt
+drwxr-xr-x 2 runner runner  4096 Dec 16 19:36 libs
+-rw-r--r-- 1 runner runner   724 Dec 16 19:24 piso-contexto.sh
+-rw-r--r-- 1 runner runner 17234 Dec 16 19:24 prueba-hermes.sh
+-rw-r--r-- 1 runner runner   108 Dec 16 19:24 strings.xml
+-rw-r--r-- 1 runner runner 12132 Dec 16 19:24 traer-entorno.sh
+-rw-r--r-- 1 runner runner  7076 Dec 16 19:24 traer-modelo.sh
+-rw-r--r-- 1 runner runner  2497 Dec 16 19:24 verificar-apk.sh
+assets:
+total 190884
+-rw-r--r-- 1 runner runner        96 Dec 16 19:34 arranque.conf
+-rw-r--r-- 1 runner runner 178257920 Dec 16 19:34 base.qcow2
+-rw-r--r-- 1 runner runner   8710605 Dec 16 19:34 initramfs-virt
+drwxr-xr-x 2 runner runner      4096 Dec 16 19:36 modelo
+-rw-r--r-- 1 runner runner   8483328 Dec 16 19:34 vmlinuz-virt
+
+libs:
+total 95596
+-rwxr-xr-x 1 runner runner   210240 Sep 10  2025 libFLAC.so
+-rwxr-xr-x 1 runner runner    34696 Aug 29  2025 libandroid-execinfo.so
+-rwxr-xr-x 1 runner runner    14432 Jan 12  2026 libandroid-shmem.so
+-rwxr-xr-x 1 runner runner    39792 Oct 23  2021 libandroid-spawn.so
+-rwxr-xr-x 1 runner runner    20736 Aug 25  2025 libandroid-support.so
+-rwxr-xr-x 1 runner runner     4664 Sep 10  2025 libandroid-sysv-semaphore.so
+-rwxr-xr-x 1 runner runner    28960 Sep  7  2025 libargp.so
+-rwxr-xr-x 1 runner runner  1095744 Jun 15  2026 libasound.so
+-rwxr-xr-x 1 runner runner    50328 Aug 28  2025 libbz2.so.1.0
+-rwxr-xr-x 1 runner runner  1423696 Sep 17 17:44 libc++_shared.so
+0/5 comprobaciones
+   java: openjdk version "17.0.21.1" 2026-11-17
+/dev/root       145G   61G   84G  43% /
+1/5 herramientas
+   bt.zip: 61224257 bytes
+   pf.zip: 63180081 bytes
+   ecj.jar: 3160927 bytes
+2/5 proyecto
+   ejecutables en lib/: 2 | librerias como assets: 83
+   modelo incluido: 1.1G	proj/assets/modelo/qwen3-1.7b.gguf
+   disco: 178257920 bytes
+   kernel: 8483328 | initramfs: 8710605
+3/5 enlazar (qcow2 sin recomprimir: se copia tal cual)
+4/5 compilar java
+5/5 firmar
+Signer #1 certificate DN: CN=Mundo Cubos, O=Mundo Cubos, L=CDMX, C=MX
+Signer #1 certificate SHA-256 digest: 9cff7eb98f033e9fa51f647a050118ec40302f8549a5c047c041cd9b63fd8422
+Signer #1 certificate SHA-1 digest: cbc7bac549cdb9564fb91cc05d51df6600cbc9df
+listo: /home/runner/work/ia-local/ia-local/HermesLocal.apk  1338391478 bytes
+sha256: 0cba157570615adf5c073b90b0711a07fa88ae08973b08c49ce457943a4312a0
+exit=0
+
+## Verificación del APK (librerías que pide el invitado)
+== verificacion del APK ==
+== libqemu.so: librerías que pide ==
+   OK      libasound.so
+   OK      libbz2.so.1.0
+   OK      libcurl.so
+   OK      libdw.so.1
+   OK      libfdt.so
+   OK      libgio-2.0.so.0
+   OK      libglib-2.0.so.0
+   OK      libgmodule-2.0.so.0
+   OK      libgmp.so
+   OK      libgnutls.so
+   OK      libgobject-2.0.so.0
+   OK      libhogweed.so.6
+   OK      libiconv.so
+   OK      libjack.so.0
+   OK      libjpeg.so.8
+   OK      liblzo2.so
+   OK      libncursesw.so.6
+   OK      libnettle.so.8
+   OK      libpixman-1.so
+   OK      libpng16.so
+   OK      libpulse.so
+   OK      libslirp.so
+   OK      libspice-server.so
+   OK      libssh.so
+   OK      libusb-1.0.so
+   OK      libusbredirparser.so
+   OK      libz.so.1
+   OK      libzstd.so.1
+== libllama-server.so: librerías que pide ==
+   OK      libllama-server-impl.so
+== necesarias-qemu.txt: revisada ==
+== necesarias-llama.txt: revisada ==
+== resumen ==
+   librerías como assets: 85
+   ejecutables en lib/: 2
+RESULTADO: OK — todas las librerías que piden los ejecutables están en el APK.
+
+== proveedor del informe dentro del APK (manifiesto) ==
+
+== clase del proveedor dentro del dex ==
+InformeProvider.java
+'Lcom/mundocubos/hermes/InformeProvider;
+exit=0
+
+KEYSTORE_B64 configurado: si
+KEYSTORE_PASS configurado: si
+-rw-r--r-- 1 runner runner 2688 Dec 16 19:42 /home/runner/work/_temp/firma.jks
+Keystore type: PKCS12
+Keystore provider: SUN
+
+Your keystore contains 1 entry
+
+mundocubos, Dec 16, 2026, PrivateKeyEntry, 
+Certificate fingerprint (SHA-256): 9C:FF:7E:B9:8F:03:3E:9F:A5:1F:64:7A:05:01:18:EC:40:30:2F:85:49:A5:C0:47:C0:41:CD:9B:63:FD:84:22

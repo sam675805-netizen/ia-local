@@ -1,8 +1,45 @@
 == verificacion del APK ==
-unzip:  cannot find or open /home/runner/work/ia-local/ia-local/HermesLocal.apk, /home/runner/work/ia-local/ia-local/HermesLocal.apk.zip or /home/runner/work/ia-local/ia-local/HermesLocal.apk.ZIP.
-FALLA: no pude abrir el APK
+== libqemu.so: librerías que pide ==
+   OK      libasound.so
+   OK      libbz2.so.1.0
+   OK      libcurl.so
+   OK      libdw.so.1
+   OK      libfdt.so
+   OK      libgio-2.0.so.0
+   OK      libglib-2.0.so.0
+   OK      libgmodule-2.0.so.0
+   OK      libgmp.so
+   OK      libgnutls.so
+   OK      libgobject-2.0.so.0
+   OK      libhogweed.so.6
+   OK      libiconv.so
+   OK      libjack.so.0
+   OK      libjpeg.so.8
+   OK      liblzo2.so
+   OK      libncursesw.so.6
+   OK      libnettle.so.8
+   OK      libpixman-1.so
+   OK      libpng16.so
+   OK      libpulse.so
+   OK      libslirp.so
+   OK      libspice-server.so
+   OK      libssh.so
+   OK      libusb-1.0.so
+   OK      libusbredirparser.so
+   OK      libz.so.1
+   OK      libzstd.so.1
+== libllama-server.so: librerías que pide ==
+   OK      libllama-server-impl.so
+== necesarias-qemu.txt: revisada ==
+== necesarias-llama.txt: revisada ==
+== resumen ==
+   librerías como assets: 85
+   ejecutables en lib/: 2
+RESULTADO: OK — todas las librerías que piden los ejecutables están en el APK.
 
 == proveedor del informe dentro del APK (manifiesto) ==
 
 == clase del proveedor dentro del dex ==
+InformeProvider.java
+'Lcom/mundocubos/hermes/InformeProvider;
 exit=0
