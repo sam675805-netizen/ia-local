@@ -24,7 +24,9 @@ QPID=""
 TRAB=""
 FASE="inicio"
 MOTIVO=""
-PREGUNTA="Di en una sola frase quien eres."
+PREGUNTA="¿Cuanto es 2+2? Responde solo con el resultado, en letras, sin nada mas."
+PALABRA="cuatro"        # la respuesta tiene que traerla; cualquier 200 no basta
+INTENTO=0
 APPEND=""           # se arma más abajo; el diagnóstico lo puede necesitar antes
 ROOT_DEV=/dev/vda
 ROOT_FSTYPE=ext4
@@ -33,6 +35,7 @@ mkdir -p "$SALIDA" 2>/dev/null || true
 RESP="$SALIDA/prueba-hermes-respuesta.txt"
 DIAG="$SALIDA/prueba-hermes.txt"
 AGLOG="$SALIDA/prueba-hermes-agente.log"
+CTRL_LOG="$SALIDA/prueba-hermes-control-api.log"
 VER="$SALIDA/prueba-hermes-version.txt"
 : > "$RESP"; : > "$AGLOG"; : > "$VER"
 
@@ -59,12 +62,19 @@ diagnostico() {
         echo
         echo "## Pregunta"
         echo "$PREGUNTA"
+        echo "palabra esperada en la respuesta: $PALABRA (intentos usados: $INTENTO de 3)"
         echo
         echo "## Respuesta cruda"
         if [ -s "$RESP" ]; then cat "$RESP"; else echo "(vacía)"; fi
         echo
         echo "## Versión de Hermes dentro del invitado"
         if [ -s "$VER" ]; then cat "$VER"; else echo "(no se pudo leer)"; fi
+        echo
+        echo "## Log del modelo en el host (/tmp/modelo.log)"
+        if [ -s /tmp/modelo.log ]; then tail -40 /tmp/modelo.log; else echo "(no hay /tmp/modelo.log)"; fi
+        echo
+        echo "## Log de la API de control dentro del invitado (/var/log/control-api.log)"
+        if [ -s "$CTRL_LOG" ]; then tail -40 "$CTRL_LOG"; else echo "(no se pudo leer)"; fi
         echo
         echo "## Últimas 40 líneas del log del agente"
         if [ -s "$AGLOG" ]; then tail -40 "$AGLOG"; else echo "(no se pudo leer)"; fi
@@ -118,6 +128,13 @@ diagnostico() {
 
 terminar() {
     local codigo="$1"
+    # El log de la API de control vive dentro del invitado: hay que leerlo
+    # antes de apagar QEMU, o se pierde.
+    if [ -n "${QPID:-}" ]; then
+        curl -s -m 10 -X POST "http://127.0.0.1:$CTRL/vm/exec" -H "Authorization: Bearer $TOKEN" \
+          -H 'Content-Type: application/json' \
+          -d '{"cmd":"tail -60 /var/log/control-api.log 2>&1","timeout":10}' > "$CTRL_LOG" 2>/dev/null || true
+    fi
     if [ -n "$QPID" ]; then
         kill "$QPID" 2>/dev/null
         sleep 1
@@ -132,6 +149,11 @@ trap 'MOTIVO="${MOTIVO:-fallo inesperado}"; terminar 1' ERR
 
 # sonda rápida: nunca espera más de 6 s por respuesta
 sonda() { curl -sf -m 6 --connect-timeout 3 "$@" >/dev/null 2>&1; }
+
+# Saca el texto de choices[].message.content de una respuesta JSON.
+contenido_de() {
+    printf '%s' "$1" | sed -n 's/.*"content"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
+}
 
 # ---------------------------------------------------------------- comprobaciones
 FASE="comprobaciones"
@@ -250,23 +272,42 @@ curl -s -m 30 -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/lo
 [ "$arriba" = 1 ] || { MOTIVO="el agente de Hermes no abrió el puerto 8642 (presupuesto 300s)"; terminar 1; }
 
 FASE="pregunta"
-ESPERA=$(restante)
-[ "$ESPERA" -gt 240 ] && ESPERA=240
-[ "$ESPERA" -lt 60 ] && ESPERA=60
-echo "== preguntándole a Hermes (hasta ${ESPERA}s) =="
-R=$(curl -s -m "$ESPERA" -X POST "http://127.0.0.1:$AGENTE/v1/chat/completions" \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"$PREGUNTA\"}]}")
-printf '%s' "$R" > "$RESP"
+# El portero viejo daba por buena cualquier respuesta de más de 60 bytes: en la
+# corrida 9 Hermes devolvió "Di quien soy" (un eco) y pasó. Ahora se exige la
+# palabra esperada y se reintenta hasta 3 veces.
+respuesta_ok() {
+    local r="$1" texto=""
+    printf '%s' "$r" | grep -q '"error"' && return 1
+    texto=$(contenido_de "$r" | tr 'A-Z' 'a-z')
+    [ -n "$texto" ] || return 1
+    printf '%s' "$texto" | grep -q '2+2' && return 1
+    printf '%s' "$texto" | grep -q "$PALABRA" && return 0
+    printf '%s' "$texto" | grep -qE '(^|[^0-9])4([^0-9]|$)' && return 0
+    return 1
+}
+CONTESTADO=0
+while [ "$INTENTO" -lt 3 ]; do
+    INTENTO=$((INTENTO + 1))
+    ESPERA=$(restante)
+    [ "$ESPERA" -gt 60 ] || ESPERA=60
+    [ "$ESPERA" -gt 240 ] && ESPERA=240
+    echo "== intento $INTENTO de 3: preguntándole a Hermes (hasta ${ESPERA}s) =="
+    R=$(curl -s -m "$ESPERA" -X POST "http://127.0.0.1:$AGENTE/v1/chat/completions" \
+      -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+      -d "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\"$PREGUNTA\"}]}" || true)
+    printf '%s' "$R" > "$RESP"
+    echo "----- respuesta cruda (intento $INTENTO) -----"
+    printf '%s\n' "$R" | head -c 2000; echo
+    echo "---------------------------------------------"
+    if respuesta_ok "$R"; then CONTESTADO=1; break; fi
+    echo "intento $INTENTO: la respuesta no trae la palabra esperada ($PALABRA)"
+    [ "$INTENTO" -lt 3 ] && sleep 5
+done
 curl -s -m 30 -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/log?lines=60" > "$AGLOG" 2>&1 || true
-echo "----- respuesta cruda -----"
-printf '%s\n' "$R" | head -c 2000; echo
-echo "---------------------------"
-
 LARGO=$(printf '%s' "$R" | wc -c)
-if [ "$LARGO" -gt 60 ] && ! printf '%s' "$R" | grep -q '"error"'; then
-    echo "PRUEBA OK: Hermes contestó ($LARGO bytes) a los $((SECONDS - INICIO))s."
+if [ "$CONTESTADO" = 1 ]; then
+    echo "PRUEBA OK: Hermes contestó la palabra esperada en el intento $INTENTO, a los $((SECONDS - INICIO))s."
     terminar 0
 fi
-MOTIVO="Hermes no contestó: respuesta de $LARGO bytes en $((SECONDS - INICIO))s"
+MOTIVO="Hermes no contestó lo esperado en 3 intentos: la última respuesta (de $LARGO bytes) no trae '$PALABRA'"
 terminar 1
