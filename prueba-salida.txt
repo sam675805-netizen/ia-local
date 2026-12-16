@@ -1,16 +1,16 @@
 == comprobaciones previas ==
 pwd: /home/runner/work/ia-local/ia-local
-script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 10551 Dec 16 13:04 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 10551 Dec 16 13:32 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
 tope global: 840s
 assets: /home/runner/work/ia-local/ia-local/final/android/assets
 total 190880
--rw-r--r-- 1 root root        96 Dec 16 13:15 arranque.conf
--rw-r--r-- 1 root root 178257920 Dec 16 13:15 base.qcow2
--rw-r--r-- 1 root root   8710605 Dec 16 13:15 initramfs-virt
--rw-r--r-- 1 root root   8483328 Dec 16 13:15 vmlinuz-virt
+-rw-r--r-- 1 runner runner        96 Dec 16 13:42 arranque.conf
+-rw-r--r-- 1 runner runner 178257920 Dec 16 13:42 base.qcow2
+-rw-r--r-- 1 runner runner   8710605 Dec 16 13:42 initramfs-virt
+-rw-r--r-- 1 runner runner   8483328 Dec 16 13:42 vmlinuz-virt
 == cómo se va a arrancar ==
 ROOT_DEV=/dev/vda ROOT_FSTYPE=ext4
-línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797427031 quiet
+línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797428651 quiet
 # cómo arrancar el disco que viene en assets/
 ROOT_DEV=/dev/vda
 ROOT_FSTYPE=ext4
@@ -35,7 +35,7 @@ Child node '/file':
     disk size: 170 MiB
 == arrancando el invitado ==
 --- copia del disco ---
-image: /tmp/tmp.icnc29zxb6/disco.qcow2
+image: /tmp/tmp.S7cw3c1CrS/disco.qcow2
 file format: qcow2
 virtual size: 6 GiB (6442450944 bytes)
 disk size: 170 MiB
@@ -48,7 +48,7 @@ Format specific information:
     corrupt: false
     extended l2: false
 esperando la API de control en 127.0.0.1:17080 (presupuesto 300s)
-control arriba a los 28s
+control arriba a los 26s
 {"status":"ok","agent":"stopped","agentPort":8642,"script":true}
 versión: {"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
 == apuntando Hermes al modelo del teléfono ==
@@ -56,13 +56,13 @@ versión: {"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr
 == arrancando el agente ==
 {"ok":true,"started":false,"portOpen":true}
 esperando el puerto del agente en 127.0.0.1:18642 (presupuesto 300s)
-agente arriba a los 72s
-== preguntándole a Hermes (hasta 768s) ==
+agente arriba a los 62s
+== preguntándole a Hermes (hasta 778s) ==
 ----- respuesta cruda -----
-{"id": "chatcmpl-89c012d843b04972ba9f6ebf99d58", "object": "chat.completion", "created": 1797427102, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "My name is Hermes Agent, developed by Nous Research."}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 9888, "completion_tokens": 134, "total_tokens": 10022}}
+{"id": "chatcmpl-2dd629ae5f4e45c589046a5794f16", "object": "chat.completion", "created": 1797428713, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "Di quien soy."}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 9888, "completion_tokens": 97, "total_tokens": 9985}}
 
 ---------------------------
-PRUEBA OK: Hermes contestó (354 bytes) a los 309s.
+PRUEBA OK: Hermes contestó (313 bytes) a los 262s.
 
 diagnóstico escrito en: /home/runner/work/ia-local/ia-local/prueba-hermes.txt
 exit=0 (124 = lo cortó el tope de 900s)
