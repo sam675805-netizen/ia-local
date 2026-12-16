@@ -63,19 +63,19 @@ jobs:
         run: |
           cd agente/android
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/MundoCubosPicoClaw.apk"
+          ./build.sh "$GITHUB_WORKSPACE/IALocal-PicoClaw.apk"
 
       - name: Comprobar el resultado
         run: |
-          ls -l MundoCubosPicoClaw.apk
-          sha256sum MundoCubosPicoClaw.apk | tee SHA256.txt
+          ls -l IALocal-PicoClaw.apk
+          sha256sum IALocal-PicoClaw.apk | tee SHA256.txt
           df -h /
 
       - name: Publicar como release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.version || github.ref_name }}
-          name: "PicoClaw con el modelo adentro — ${{ inputs.version || github.ref_name }}"
+          name: "IA Local · PicoClaw — ${{ inputs.version || github.ref_name }}"
           body: |
             App Android con PicoClaw dentro y un modelo de lenguaje local servido en
             127.0.0.1 con interfaz compatible con OpenAI. Sin Termux, sin cuentas y
@@ -93,5 +93,5 @@ jobs:
 
             Instalar: descargar el APK, permitir "instalar apps desconocidas" y abrir.
           files: |
-            MundoCubosPicoClaw.apk
+            IALocal-PicoClaw.apk
             SHA256.txt
