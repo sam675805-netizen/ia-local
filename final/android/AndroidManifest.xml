@@ -3,6 +3,8 @@
     package="com.mundocubos.hermes">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Para instalar la version nueva desde la propia app. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
@@ -20,6 +22,14 @@
         <provider
             android:name=".InformeProvider"
             android:authorities="com.mundocubos.hermes.informe"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <!-- Le deja al instalador de Android leer el APK que la app bajo. La
+             autoridad va escrita con el paquete real: si llegara un ${...} al
+             APK, dos apps quedarian con la misma y la instalacion se rechaza. -->
+        <provider
+            android:name=".ActualizadorApk"
+            android:authorities="com.mundocubos.hermes.actualizador"
             android:exported="false"
             android:grantUriPermissions="true" />
     </application>

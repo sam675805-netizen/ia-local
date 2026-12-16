@@ -68,6 +68,34 @@ Límites que conviene saber:
   app arranca igual en modo nube; si además la nube falla, avisa de que no hay
   modelo local con el que seguir.
 
+## Actualizaciones desde la app
+
+La app revisa sola si hay versión nueva y la instala sin salir de ella: nada de
+abrir el navegador ni buscar el enlace. Es la misma pieza que ya usa CENESPHE
+(`Actualizador.java`), puesta aquí sin cambiarla de fondo.
+
+- Al abrir, y cada vez que la app vuelve a primer plano, baja
+  `manifiesto-hermes.json` de la página publicada (un archivo de menos de un
+  kilobyte) y compara la versión de ahí con la que trae el APK instalado.
+- Si hay una más nueva, sale una franja arriba: "Hay una versión nueva de
+  Hermes (hermes-13)". Al tocarla, la baja con la barra de progreso y abre el
+  instalador de Android.
+- Si Android todavía no le ha dado permiso a la app para instalar apps
+  desconocidas, la app lleva a esa pantalla y al volver sigue con la
+  instalación. Sin ese permiso Android no deja instalar, y se dice tal cual.
+- Antes de instalar comprueba que el archivo que bajó tenga un `versionCode`
+  mayor que el instalado: si no, lo borra y avisa en vez de instalar algo igual
+  o más viejo.
+- Si no hay red, o la página no dice qué versión hay, se dice y la app sigue
+  funcionando igual. Nunca se queda esperando.
+- Un APK de estos pesa más de un giga: si no hay espacio, se avisa antes de
+  empezar (cuánto hace falta y cuánto hay) en vez de llenar el teléfono.
+
+La versión de este APK se lee del propio paquete (no está escrita a mano): el
+`versionCode` y el nombre del release, el mayor de los dos. El `versionCode` lo
+pone el workflow con el número del release (`hermes-13` → 13), que es lo que
+Android exige para instalar encima y lo que la app compara.
+
 ## Números medidos
 - APK: ver `SHA256.txt` del release.
 - Disco del invitado: ~176 MB, crece con el uso (qcow2).

@@ -12,6 +12,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
@@ -173,6 +174,9 @@ public class MainActivity extends Activity {
     private String token;
     private volatile boolean listo = false;
     /** El puente con la nube. Esta siempre arriba y decide en cada peticion. */
+    /** Marco de la pantalla: encima de todo va la franja del actualizador. */
+    private FrameLayout marco;
+    private Actualizador actualizador;
     private PuenteNube puente;
     private volatile boolean puenteArriba = false;
     private volatile String claveCache;
@@ -185,6 +189,7 @@ public class MainActivity extends Activity {
         construirInterfaz();
         arrancarPuente();
         arrancar();
+        prepararActualizador();
     }
 
     private static String tokenNuevo() {
@@ -276,7 +281,59 @@ public class MainActivity extends Activity {
         raiz.addView(nube);
         raiz.addView(informe);
         raiz.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-        setContentView(raiz);
+        // La franja del actualizador se pone encima, en un marco: asi no hay que
+        // tocar la pantalla que ya funciona.
+        marco = new FrameLayout(this);
+        marco.addView(raiz, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(marco);
+    }
+
+    // -------------------------------------------------------- actualizador
+
+    /** La version que trae este APK, sin escribirla a mano: el versionCode y el
+     *  nombre del release, el mayor de los dos. Si uno de los dos se queda
+     *  atras, el aviso de version nueva no se queda dando vueltas. */
+    private String versionInstalada() {
+        String codigo = "";
+        String nombre = "";
+        try {
+            android.content.pm.PackageInfo pi =
+                    getPackageManager().getPackageInfo(getPackageName(), 0);
+            codigo = String.valueOf(pi.versionCode);
+            nombre = pi.versionName == null ? "" : pi.versionName;
+        } catch (Throwable e) {
+            log("no pude leer la version instalada: " + e);
+        }
+        return Actualizador.masAlta(codigo, nombre);
+    }
+
+    /** Enciende el actualizador: baja el manifiesto de la pagina, compara y, si
+     *  hay version nueva, deja la franja arriba para bajarla e instalarla sin
+     *  salir de la app. */
+    private void prepararActualizador() {
+        try {
+            if (marco == null) return;
+            actualizador = new Actualizador(this, marco,
+                    "https://sam675805-netizen.github.io/mundo-cubos/manifiesto-hermes.json",
+                    "Hermes", versionInstalada());
+            log("actualizador encendido: version instalada " + versionInstalada());
+            actualizador.revisar();
+        } catch (Throwable e) {
+            log("no pude encender el actualizador: " + e);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (actualizador != null) actualizador.onResume();
+    }
+
+    @Override
+    protected void onActivityResult(int codigo, int resultado, android.content.Intent datos) {
+        if (actualizador != null) actualizador.onActivityResult(codigo, resultado, datos);
+        super.onActivityResult(codigo, resultado, datos);
     }
 
     // --------------------------------------------------------------- nube
