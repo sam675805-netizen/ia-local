@@ -47,24 +47,11 @@ jobs:
 
       - name: QEMU de usuario y de sistema, binfmt y herramientas
         run: |
-          set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-system-arm qemu-utils \
+          sudo apt-get install -y -qq qemu-user-static qemu-system-arm qemu-utils \
             e2fsprogs cpio binfmt-support cmake build-essential binutils unzip zip curl
-          if [ ! -x /usr/bin/qemu-aarch64-static ]; then
-            for c in /usr/libexec/qemu-binfmt/aarch64-binfmt-P /usr/libexec/qemu-binfmt/aarch64-binfmt-P-x; do
-              if [ -x "$c" ]; then sudo cp "$c" /usr/bin/qemu-aarch64-static; echo "copiado desde $c"; break; fi
-            done
-          fi
-          if [ ! -x /usr/bin/qemu-aarch64-static ]; then
-            sudo apt-get install -y -qq qemu-user-binfmt || true
-            for c in /usr/libexec/qemu-binfmt/aarch64-binfmt-P /usr/libexec/qemu-binfmt/aarch64-binfmt-P-x /usr/bin/qemu-aarch64; do
-              if [ -x "$c" ]; then sudo cp "$c" /usr/bin/qemu-aarch64-static; echo "copiado desde $c"; break; fi
-            done
-          fi
           sudo update-binfmts --enable qemu-aarch64 || true
-          ls -l /proc/sys/fs/binfmt_misc/qemu-aarch64 || echo "(binfmt qemu-aarch64 no registrado)"
-          /usr/bin/qemu-aarch64-static --version
+          ls -l /proc/sys/fs/binfmt_misc/qemu-aarch64 || true
           qemu-system-aarch64 --version | head -1
           qemu-img --version | head -1
           java -version 2>&1 | head -2
@@ -149,7 +136,9 @@ jobs:
 
       - name: Compilar y firmar
         id: compilar
-        if: steps.prueba.outcome == 'success'
+        # Solo si el entorno (disco + librerías) y la prueba salieron bien: compilar
+        # sin libs/ solo gasta una corrida y esconde el problema real.
+        if: steps.prueba.outcome == 'success' && steps.entorno.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 30
         env:
@@ -264,6 +253,7 @@ jobs:
             echo
             echo "## Compilación y firma"
             echo "paso de la llave: ${{ steps.llave.outcome }}"
+            echo "paso del entorno: ${{ steps.entorno.outcome }}"
             echo "paso de compilar: ${{ steps.compilar.outcome }}"
             echo "paso de publicar: ${{ steps.publicar.outcome }}"
             echo
@@ -305,7 +295,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Cortar si algo no pasó
-        if: steps.prueba.outcome != 'success' || steps.compilar.outcome != 'success'
+        if: steps.prueba.outcome != 'success' || steps.entorno.outcome != 'success' || steps.compilar.outcome != 'success'
         run: |
           echo "La prueba o la compilación no pasaron: no se publica nada."
           echo "El detalle quedó en prueba-hermes.txt, en la raíz del repo."
