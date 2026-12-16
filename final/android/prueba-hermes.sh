@@ -243,7 +243,12 @@ curl -s -m 180 -X POST "http://127.0.0.1:$CTRL/vm/exec" -H "Authorization: Beare
   -H 'Content-Type: application/json' -d "$PAYLOAD" \
   > "$SALIDA/prueba-hermes-modelo-invitado.txt" 2>&1 || true
 head -c 900 "$SALIDA/prueba-hermes-modelo-invitado.txt"; echo
-if grep -q '"choices"' "$SALIDA/prueba-hermes-modelo-invitado.txt"; then
+# OJO: la salida del invitado viene envuelta en el JSON de /vm/exec, así que las
+# comillas de dentro van escapadas (\"choices\"). Buscar '"choices"' con comillas
+# nunca coincide y daba un falso negativo: la corrida 11 murió aquí con el modelo
+# contestando bien. Se busca la palabra sola y que el comando haya salido con 0.
+if grep -q 'choices' "$SALIDA/prueba-hermes-modelo-invitado.txt" \
+   && grep -q '"exitCode":0' "$SALIDA/prueba-hermes-modelo-invitado.txt"; then
     echo "eslabón 2 OK: el invitado recibió una respuesta del modelo"
 else
     MOTIVO="el invitado no alcanza el modelo del host en $MODELO_URL (ver eslabón 2)"
