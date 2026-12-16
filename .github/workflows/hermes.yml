@@ -100,6 +100,7 @@ jobs:
           name: prueba-hermes
           path: |
             prueba-hermes.txt
+            prueba-hermes-respuesta.txt
             final/android/LICENSE-romeomile-Hermes-Android-Linux.txt
           if-no-files-found: warn
 
@@ -137,24 +138,39 @@ jobs:
           sha256sum MundoCubosHermes.apk | tee SHA256.txt
           df -h /
 
+      - name: Armar el texto del release con la respuesta de Hermes
+        run: |
+          {
+            echo "App Android con Hermes corriendo dentro de un Linux (QEMU) en el propio"
+            echo "teléfono. Sin root, sin Termux, sin cuentas y sin internet para arrancar."
+            echo
+            echo "Trae Hermes ya instalado en el disco del invitado. El modelo de lenguaje"
+            echo "NO viene dentro: se baja desde la app y se comprueba su sha256 antes de"
+            echo "usarlo. Dos opciones: Qwen3 0.6B (396,7 MB, el más liviano) o Qwen3 1.7B"
+            echo "(1,1 GB, contesta mejor y pide ~1,3 GB de RAM al usarlo)."
+            echo
+            echo "## Prueba de esta compilación"
+            echo
+            echo "En la máquina que compiló, con el invitado arrancado, se le pidió a Hermes:"
+            echo "\`Di en una sola frase quién eres.\`"
+            echo
+            echo '```'
+            cat prueba-hermes-respuesta.txt 2>/dev/null || echo "(sin respuesta guardada)"
+            echo '```'
+            echo
+            echo "Incluye componentes de romeomile/Hermes-Android-Linux (MIT, Copyright (c)"
+            echo "2026 AI2TH); el aviso completo está en la sección de licencias de la app y"
+            echo "en el archivo LICENSE del repositorio. Hermes Agent es de Nous Research,"
+            echo "sin modificaciones."
+          } > RELEASE.md
+          cat RELEASE.md
+
       - name: Publicar como release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.version || github.ref_name }}
           name: "Hermes en el teléfono — ${{ inputs.version || github.ref_name }}"
-          body: |
-            App Android con Hermes corriendo dentro de un Linux (QEMU) en el propio
-            teléfono. Sin root, sin Termux, sin cuentas y sin internet para arrancar.
-
-            Trae Hermes ya instalado en el disco del invitado. El modelo de lenguaje
-            NO viene dentro: se baja desde la app y se comprueba su sha256 antes de
-            usarlo. Dos opciones: Qwen3 0.6B (396,7 MB, el más rápido) o Qwen3 1.7B
-            (1,1 GB, contesta mejor).
-
-            Incluye componentes de romeomile/Hermes-Android-Linux (MIT, Copyright (c)
-            2026 AI2TH); el aviso completo está en la sección de licencias de la app y
-            en el archivo LICENSE del repositorio. Hermes Agent es de Nous Research,
-            sin modificaciones.
+          body_path: RELEASE.md
           files: |
             MundoCubosHermes.apk
             SHA256.txt
