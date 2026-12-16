@@ -3,7 +3,7 @@
 # QEMU, apunta Hermes al modelo nativo y le pide una frase.
 #
 # Nada de este script puede quedarse esperando sin tope:
-#   - hay un límite global de 840 s (LIMITE) y un vigilante que manda TERM al
+#   - hay un límite global de 1500 s (LIMITE) y un vigilante que manda TERM al
 #     propio script si se pasa;
 #   - cada espera tiene su presupuesto y todas las llamadas a curl llevan -m;
 #   - se salga por donde se salga, escribe el diagnóstico en $SALIDA.
@@ -18,7 +18,7 @@ SALIDA="${SALIDA:-$AQUI}"
 CTRL=17080
 AGENTE=18642
 TOKEN="prueba$(date +%s)"
-LIMITE=840          # tope global del script, en segundos
+LIMITE=1500         # tope global del script, en segundos
 INICIO=$SECONDS
 QPID=""
 TRAB=""
@@ -223,6 +223,16 @@ curl -s -m 150 -X POST "http://127.0.0.1:$CTRL/vm/exec" -H "Authorization: Beare
   -d '{"cmd":"hermes --version 2>&1 | head -1; python3 -V 2>&1","timeout":120}' > "$VER" 2>&1 || true
 echo "versión: $(head -c 200 "$VER")"
 
+# --- diagnóstico: cuántos tokens se lleva el prompt de sistema y las herramientas ---
+# `hermes prompt-size` lo calcula dentro del invitado y sin red. No decide nada:
+# solo deja el número en el diagnóstico.
+FASE="tamano-del-prompt"
+PS_JSON=$(curl -s -m 200 -X POST "http://127.0.0.1:$CTRL/vm/exec" -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"cmd":"hermes prompt-size 2>&1 | head -40","timeout":180}' 2>&1 || true)
+echo "tamano del prompt (hermes prompt-size): $PS_JSON" >> "$VER"
+echo "tamano del prompt: $(printf '%s' "$PS_JSON" | head -c 1500)"
+
 # --- eslabón 1: el servidor del modelo en el host ---
 FASE="modelo-host"
 HOST_MODELO="${MODELO_URL/10.0.2.2/127.0.0.1}"
@@ -310,7 +320,9 @@ while [ "$INTENTO" -lt 3 ]; do
     INTENTO=$((INTENTO + 1))
     ESPERA=$(restante)
     [ "$ESPERA" -gt 60 ] || ESPERA=60
-    [ "$ESPERA" -gt 240 ] && ESPERA=240
+    # 600 y no 240: en el runner el modelo lee ~50 tokens/s y el prompt de Hermes
+    # pesa ~9.900, o sea ~3 min solo en leerlo (corrida 18).
+    [ "$ESPERA" -gt 600 ] && ESPERA=600
     echo "== intento $INTENTO de 3: preguntándole a Hermes (hasta ${ESPERA}s) =="
     R=$(curl -s -m "$ESPERA" -X POST "http://127.0.0.1:$AGENTE/v1/chat/completions" \
       -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \

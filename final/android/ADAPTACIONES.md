@@ -204,3 +204,36 @@ Lo demas que se aplica en caliente, revisado:
 Coste en la compilacion: dos importaciones de Python dentro del chroot (una para
 resolver la ruta del modulo y otra para comprobar el valor) y una lectura del disco.
 No se baja nada mas ni cambia el tamano de la imagen.
+
+## 19. La escalera de ventanas empieza en 16.384 (medido, no supuesto)
+La corrida 17 midio lo que Hermes manda en CADA peticion: casi 9.902 tokens, incluso
+para "cuanto es 2+2". Unos 3.261 son la conversacion y unos 6.600 el prompt de sistema
+mas las definiciones de sus herramientas. Con una ventana de 8.192 no cabe nada: el
+servidor del modelo contesta "request exceeds the available context size" y el usuario
+ve un error que no explica nada.
+
+Por eso:
+
+- La escalera queda en {65.536, 32.768, 16.384} y el peldaño minimo es 16.384
+  (`CTX_MINIMO`). Se quitaron 8.192 y 4.096: un telefono que solo llegue ahi no puede
+  correr Hermes, y es mejor decirlo que dejarlo esperando un error raro.
+- Si no cabe el peldaño minimo, la app NO arranca el agente a medias: para y dice
+  "Este teléfono no tiene memoria suficiente para el asistente. Cierra otras
+  aplicaciones y vuelve a abrir." `ventanaSegunRam()` devuelve 0 en ese caso y el
+  arranque se detiene justo despues de leer el piso de contexto.
+- `NECESARIO_MB` se recalculo con el peldaño nuevo: 1.536 (Linux) + 1.056 (modelo
+  1,7B) + 960 (cache de 16.384 en q8_0) + 240 + 300 + 200 = 4.292 MB.
+- El informe lleva la memoria libre y total, el minimo necesario y el peldaño elegido
+  ("ventana de contexto elegida: 16384 tokens (cache q8_0; minimo util 16384)"), para
+  que la primera prueba en el telefono de Sam diga si llega.
+- En la prueba del runner, el servidor del modelo y lo que se le declara al agente
+  suben al mismo numero: 16.384 en los dos lados.
+
+Sobre recortar las herramientas (los ~6.600 tokens): se puede, y sin tocar el telefono
+del usuario. Hermes guarda las herramientas por plataforma en `platform_toolsets` del
+`config.yaml`, y su lista por defecto para `api_server` es casi todo
+(`toolsets.py`: `_HERMES_CORE_TOOLS`, con browser_*, kanban_*, homeassistant,
+computer_use, image_generate, tts, delegation, cronjob...). Escribiendo una lista corta
+para `api_server` se dejan de enviar esos esquemas en cada peticion. Para medirlo hay
+un comando propio de Hermes, `hermes prompt-size`, que calcula el tamano sin red; la
+prueba ahora lo ejecuta dentro del invitado y guarda el numero en el diagnostico.

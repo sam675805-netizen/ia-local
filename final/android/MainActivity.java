@@ -272,7 +272,10 @@ public class MainActivity extends Activity {
 
     /** Lo que hace falta para el invitado (1,5 GB) + los pesos del 1.7B (1,06 GB)
      *  + el caché de 4.096 tokens (240 MB) + motor y app (~300 MB) + 200 MB de aire. */
-    static final long NECESARIO_MB = 1536 + 1056 + 240 + 300 + 200;
+    /** Lo minimo para el peldaño mas bajo que sirve (16.384 tokens): el Linux
+     *  (1.536 MB) + el modelo de 1,7B (1.056 MB) + su cache de 16.384 tokens en
+     *  q8_0 (~960 MB) + lo que se llevan QEMU, el servidor del modelo y el aire. */
+    static final long NECESARIO_MB = 1536 + 1056 + 960 + 240 + 300 + 200;
 
     private long memoriaLibreMb() {
         try {
@@ -298,10 +301,10 @@ public class MainActivity extends Activity {
         ui.post(new Runnable() { public void run() {
             new android.app.AlertDialog.Builder(MainActivity.this)
                 .setTitle("Falta memoria")
-                .setMessage("Ahora mismo hay " + libre + " MB de memoria libre.\n\n"
-                        + "Para el Linux y el modelo de 1,7B hacen falta unos " + NECESARIO_MB
-                        + " MB.\n\nCierra las apps que no estés usando (o reinicia el teléfono) "
-                        + "y pulsa Reintentar.")
+                .setMessage("Este teléfono no tiene memoria suficiente para el asistente.\n\n"
+                        + "Ahora hay " + libre + " MB libres y hacen falta unos " + NECESARIO_MB
+                        + " MB para el Linux, el modelo y su ventana de contexto.\n\n"
+                        + "Cierra otras aplicaciones y vuelve a abrir.")
                 .setPositiveButton("Reintentar", new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface d, int w) { arrancar(); }
                 })
@@ -376,6 +379,16 @@ public class MainActivity extends Activity {
             log("API de control arriba en 127.0.0.1:" + PUERTO_CONTROL);
 
             leerPisoContexto();
+
+            // La ventana se decide ANTES de tocar el agente. Si no cabe el peldaño
+            // minimo, no se arranca nada a medias: se dice y se para.
+            int ctxElegidoAhora = ctxElegido();
+            if (ctxElegidoAhora <= 0) {
+                paso("Este teléfono no tiene memoria suficiente para el asistente. "
+                        + "Cierra otras aplicaciones y vuelve a abrir.");
+                log("sin ventana posible (minimo " + CTX_MINIMO + " tokens): no se arranca el agente");
+                return;
+            }
 
             paso("Conectando Hermes con el modelo…");
             String config = configModelo();
@@ -785,6 +798,18 @@ public class MainActivity extends Activity {
     private int ctxCache = 0;
     private boolean kvQ4 = false;
 
+    /** La escalera de ventanas, de la mas alta al peldaño minimo que sirve.
+     *
+     *  El minimo es 16.384 y no menos. Hermes manda cerca de 9.900 tokens en CADA
+     *  peticion, incluso para "cuanto es 2+2": unos 3.300 de la conversacion y unos
+     *  6.600 de su prompt de sistema y de las definiciones de sus herramientas. Con
+     *  8.192 no cabe ni la pregunta mas simple y el servidor del modelo contesta
+     *  "request exceeds the available context size". Antes habia peldaños de 8.192
+     *  y 4.096: se quitaron porque no sirven para nada con Hermes dentro.
+     *  Medido en la corrida 17. */
+    static final int CTX_MINIMO = 16384;
+    static final int[] ESCALERA = {65536, 32768, CTX_MINIMO};
+
     private int ventanaSegunRam(long pesoBytes) {
         long libreMb = 0;
         try {
@@ -798,24 +823,19 @@ public class MainActivity extends Activity {
         }
         // Coste del cache: ~60 KiB por token con q8_0 y ~30 KiB con q4_0. A partir
         // de 32.768 tokens se usa q4_0 para que quepa; por debajo, q8_0.
-        // Se elige la ventana MAS GRANDE que quepa dejando 900 MB de aire, de la
-        // escalera {65536, 32768, 16384, 8192, 4096}. 65.536 es el minimo que
-        // exige Hermes, asi que solo por debajo de eso el agente va a protestar.
+        // Se elige la ventana MAS GRANDE que quepa dejando 900 MB de aire. Si no
+        // cabe el peldaño minimo, devuelve 0: el agente NO se arranca.
         long pesoMb = pesoBytes / (1024L * 1024L);
         long paraKv = libreMb - pesoMb - 900;
-        int[] escalera = {65536, 32768, 16384, 8192, 4096};
-        int ctx = 4096;
-        for (int i = 0; i < escalera.length; i++) {
-            long kvMb = escalera[i] * (escalera[i] >= 32768 ? 30L : 60L) / 1024L;
-            if (paraKv >= kvMb) { ctx = escalera[i]; break; }
+        int ctx = 0;
+        for (int i = 0; i < ESCALERA.length; i++) {
+            long kvMb = ESCALERA[i] * (ESCALERA[i] >= 32768 ? 30L : 60L) / 1024L;
+            if (paraKv >= kvMb) { ctx = ESCALERA[i]; break; }
         }
         kvQ4 = ctx >= 32768;
         log("memoria libre: " + libreMb + " MB, modelo: " + pesoMb + " MB, para cache: " + paraKv
-                + " MB -> ventana " + ctx + " (KV " + (kvQ4 ? "q4_0" : "q8_0") + ")");
-        if (ctx < 65536) {
-            log("AVISO: Hermes exige 64000 tokens de ventana como minimo; con " + ctx
-                    + " va a rechazar el modelo. Hace falta mas memoria libre.");
-        }
+                + " MB -> ventana " + (ctx > 0 ? String.valueOf(ctx) : "NINGUNA (minimo "
+                + CTX_MINIMO + ")") + " (KV " + (kvQ4 ? "q4_0" : "q8_0") + ")");
         return ctx;
     }
 
@@ -830,6 +850,7 @@ public class MainActivity extends Activity {
                     "--cache-type-k", kvQ4 ? "q4_0" : "q8_0",
                     "--cache-type-v", kvQ4 ? "q4_0" : "q8_0",
                     "--context-shift",
+                    "--parallel", "1",
                     "--threads", "4", "--jinja");
             log("ventana real del modelo: " + ctx + " tokens (KV q8_0, con corrimiento de contexto)");
             pb.environment().put("LD_LIBRARY_PATH",
@@ -881,7 +902,7 @@ public class MainActivity extends Activity {
             am.getMemoryInfo(mi);
             r.append("memoria libre: ").append(mi.availMem / (1024L * 1024L)).append(" MB");
             if (mi.totalMem > 0) r.append(" de ").append(mi.totalMem / (1024L * 1024L)).append(" MB");
-            r.append(" (necesarios ~").append(NECESARIO_MB).append(" MB)").append("\n");
+            r.append(" (minimo necesario para el asistente ~").append(NECESARIO_MB).append(" MB)").append("\n");
 
             File libs = carpetaLibs();
             String[] enDisco = libs.list();
@@ -908,8 +929,11 @@ public class MainActivity extends Activity {
             }
             File mod = archivoModelo();
             r.append("modelo: ").append(mod == null ? "ninguno" : (mod.length() / (1024L * 1024L)) + " MB").append("\n");
-            r.append("ventana de contexto: ").append(ctxCache > 0 ? String.valueOf(ctxCache) : "sin decidir")
-                    .append(" (cache ").append(kvQ4 ? "q4_0" : "q8_0").append(")").append("\n");
+            r.append("ventana de contexto elegida: ")
+                    .append(ctxCache > 0 ? String.valueOf(ctxCache) + " tokens"
+                            : "ninguna (no alcanza el minimo de " + CTX_MINIMO + ")")
+                    .append(" (cache ").append(kvQ4 ? "q4_0" : "q8_0")
+                    .append("; minimo util ").append(CTX_MINIMO).append(")").append("\n");
             r.append("piso de contexto en el invitado: ").append(pisoContexto)
                     .append(" (esperado ").append(PISO_ESPERADO).append(")").append("\n");
             r.append("estado: ").append(estado == null ? "?" : estado.getText()).append("\n");
