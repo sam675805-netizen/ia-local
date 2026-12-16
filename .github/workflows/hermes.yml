@@ -48,8 +48,27 @@ jobs:
       - name: QEMU de usuario y de sistema, binfmt y herramientas
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user-static qemu-system-arm qemu-utils \
+          # qemu-user-static ya no existe en ubuntu-24.04 ("no installation
+          # candidate"): se instala el resto y el de usuario se resuelve abajo
+          # con el binario que deja el runner o con qemu-user-binfmt.
+          sudo apt-get install -y -qq qemu-system-arm qemu-utils \
             e2fsprogs cpio binfmt-support cmake build-essential binutils unzip zip curl
+          sudo apt-get install -y -qq qemu-user-static || echo "qemu-user-static no esta disponible: se usa el respaldo"
+          # 1) el binario que ya dejo el runner
+          if [ ! -x /usr/bin/qemu-aarch64-static ]; then
+            for c in /usr/libexec/qemu-binfmt/aarch64-binfmt-P /usr/libexec/qemu-binfmt/aarch64-binfmt-P-x; do
+              if [ -x "$c" ]; then sudo cp "$c" /usr/bin/qemu-aarch64-static; echo "copiado desde $c"; break; fi
+            done
+          fi
+          # 2) respaldo: qemu-user-binfmt, el nombre que si existe en 24.04
+          if [ ! -x /usr/bin/qemu-aarch64-static ]; then
+            sudo apt-get install -y -qq qemu-user-binfmt || true
+            for c in /usr/libexec/qemu-binfmt/aarch64-binfmt-P /usr/libexec/qemu-binfmt/aarch64-binfmt-P-x /usr/bin/qemu-aarch64; do
+              if [ -x "$c" ]; then sudo cp "$c" /usr/bin/qemu-aarch64-static; echo "copiado desde $c"; break; fi
+            done
+          fi
+          ls -l /usr/bin/qemu-aarch64-static
+          /usr/bin/qemu-aarch64-static --version
           sudo update-binfmts --enable qemu-aarch64 || true
           ls -l /proc/sys/fs/binfmt_misc/qemu-aarch64 || true
           qemu-system-aarch64 --version | head -1
