@@ -28,6 +28,14 @@ usa. Se puede cortar y reanudar.
 - Total instalado: ~840 MB con el 0.6B, ~1,5 GB con el 1.7B. Con 23 GB libres
   en el teléfono caben los dos.
 
+## Ventana de contexto
+Hermes pide que el modelo declare al menos 64.000 tokens. Los Qwen3 que se
+ofrecen llegan de verdad a 40.960, así que la app le declara 65.536 a Hermes y
+arranca el servidor del teléfono con la ventana más grande que quepa en la
+memoria libre (32.768, 16.384 u 8.192), con el caché en q8_0 y corrimiento de
+contexto: si la charla se hace muy larga, se van los turnos más viejos en vez de
+dar error. La ventana elegida queda en el registro.
+
 ## Licencias
 Botón **Licencias** dentro de la app, y el archivo `LICENSE` del repositorio.
 Incluye piezas MIT de Hermes-Android-Linux (Copyright (c) 2026 AI2TH) y Hermes

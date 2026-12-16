@@ -85,7 +85,33 @@ propia prueba, y `traer-entorno.sh` decide la línea de arranque mirando la imag
 copia eso, la línea de kernel completa y los resultados en `prueba-hermes.txt`,
 que se sube al repo.
 
-## 13. Sin su APK de ejemplo ni su imagen publicada
+## 13. Ventana de contexto: lo que Hermes pide y lo que el teléfono puede
+Hermes exige que el modelo declare al menos 64.000 tokens de ventana y rechaza
+el modelo si declara menos. Los Qwen3 que ofrecemos declaran
+`max_position_embeddings = 40960`, o sea que su techo real es 40.960 tokens,
+por debajo del mínimo de Hermes. No hay forma honesta de cumplir las dos cosas.
+
+Qué hacemos: a Hermes se le declara `model.context_length = 65536` (su mínimo) y
+el servidor del teléfono arranca con la ventana real más grande que quepa en la
+memoria libre, con el KV cache en q8_0 y `--context-shift`, así que cuando la
+conversación pasa de la ventana real se pierden los turnos más viejos en vez de
+dar error.
+
+La cuenta del KV cache (28 capas, 8 cabezas KV, 128 de dimensión: 112 KiB por
+token en f16, ~60 KiB en q8_0), igual para el 0.6B y el 1.7B:
+
+| ventana | KV f16 | KV q8_0 |
+|---------|--------|---------|
+| 8.192   | 896 MB | ~480 MB |
+| 16.384  | 1,75 GB | ~0,9 GB |
+| 32.768  | 3,5 GB | ~1,8 GB |
+| 65.536  | 7,0 GB | ~3,6 GB |
+
+En el teléfono la app elige 32.768 / 16.384 / 8.192 según la RAM libre que ve
+(>4,5 GB, >2,6 GB, menos) y lo apunta en el registro. En el runner de la prueba
+sí se usa 65.536 de verdad.
+
+## 14. Sin su APK de ejemplo ni su imagen publicada
 No se copia nada binario del proyecto original: ni el APK `HermesLinux-1.2.3`,
 ni `base.qcow2` de su release. Solo su receta y sus scripts del invitado, que
 son MIT.

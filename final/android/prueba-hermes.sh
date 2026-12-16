@@ -199,7 +199,7 @@ FASE="configuracion"
 echo "== apuntando Hermes al modelo del teléfono =="
 curl -s -m 200 -X POST "http://127.0.0.1:$CTRL/agent/config" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d "{\"settings\":{\"model.provider\":\"custom\",\"model.base_url\":\"$MODELO_URL\",\"model.default\":\"local\",\"model.api_key\":\"local\",\"model.context_length\":\"8192\"}}" | head -c 400; echo
+  -d "{\"settings\":{\"model.provider\":\"custom\",\"model.base_url\":\"$MODELO_URL\",\"model.default\":\"local\",\"model.api_key\":\"local\",\"model.context_length\":\"65536\"}}" | head -c 400; echo
 
 FASE="agente"
 echo "== arrancando el agente =="

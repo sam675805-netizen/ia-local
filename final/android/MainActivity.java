@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
       + "\"model.base_url\":\"http://10.0.2.2:8765/v1\","
       + "\"model.default\":\"local\","
       + "\"model.api_key\":\"local\","
-      + "\"model.context_length\":\"8192\"}}";
+      + "\"model.context_length\":\"65536\"}}";
     static final int PUERTO_MODELO = 8765;
     static final int PUERTO_CONTROL = 17080;
     static final int PUERTO_AGENTE = 18642;
@@ -539,13 +539,47 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Cuánta ventana se puede pagar en este teléfono.
+     *
+     *  Qwen3 0.6B tiene 28 capas, 8 cabezas KV y 128 de dimensión: el KV cache
+     *  cuesta 2 x 28 x 8 x 128 = 57.344 valores por token, o sea 112 KiB por
+     *  token en f16 y 56 KiB con q8_0. A 65.536 tokens eso serían 7 GiB en f16
+     *  (3,5 GiB con q8_0), imposible aquí. Se elige la ventana más grande que
+     *  quepa dejando aire para el invitado, que ya se lleva 1,5 GB.
+     */
+    private int ventanaSegunRam() {
+        long libreMb = 0;
+        try {
+            android.app.ActivityManager am =
+                    (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            libreMb = mi.availMem / (1024L * 1024L);
+        } catch (Exception e) {
+            log("no pude leer la memoria libre: " + e);
+        }
+        // KV q8_0 = 56 KiB por token; se reserva ~700 MB para el resto del sistema.
+        int ctx;
+        if (libreMb > 4500) ctx = 32768;
+        else if (libreMb > 2600) ctx = 16384;
+        else ctx = 8192;
+        log("memoria libre: " + libreMb + " MB -> ventana " + ctx
+                + " (KV q8_0 ~" + (ctx * 56L / 1024L) + " MB)");
+        return ctx;
+    }
+
     private void lanzarModelo(File mod) {
         try {
             File bin = new File(getApplicationInfo().nativeLibraryDir, "libllama-server.so");
+            int ctx = ventanaSegunRam();
             ProcessBuilder pb = new ProcessBuilder(bin.getAbsolutePath(),
                     "--model", mod.getAbsolutePath(),
                     "--host", "127.0.0.1", "--port", String.valueOf(PUERTO_MODELO),
-                    "--ctx-size", "4096", "--threads", "4", "--jinja");
+                    "--ctx-size", String.valueOf(ctx),
+                    "--cache-type-k", "q8_0", "--cache-type-v", "q8_0",
+                    "--context-shift",
+                    "--threads", "4", "--jinja");
+            log("ventana real del modelo: " + ctx + " tokens (KV q8_0, con corrimiento de contexto)");
             pb.environment().put("LD_LIBRARY_PATH", getApplicationInfo().nativeLibraryDir);
             pb.redirectErrorStream(true);
             pb.redirectOutput(new File(getFilesDir(), "modelo.log"));
