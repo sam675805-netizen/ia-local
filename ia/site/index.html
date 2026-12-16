@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IA local</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0f1115; color: #e8eaf0;
+  }
+  header {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    padding: 10px 12px; background: #171a21; border-bottom: 1px solid #262b36;
+  }
+  header .titulo { font-weight: 600; margin-right: auto; }
+  select {
+    font: inherit; padding: 6px 8px; border-radius: 8px;
+    background: #222834; color: #e8eaf0; border: 1px solid #333c4d;
+  }
+  #estado { padding: 8px 12px; font-size: 13px; color: #9aa4b8; border-bottom: 1px solid #1d222c; }
+  #hilo { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .m { max-width: 88%; padding: 8px 11px; border-radius: 12px; white-space: pre-wrap; word-wrap: break-word; }
+  .yo { align-self: flex-end; background: #2b5cff; color: #fff; border-bottom-right-radius: 4px; }
+  .ia { align-self: flex-start; background: #1e2430; border-bottom-left-radius: 4px; }
+  footer { display: flex; gap: 8px; padding: 10px 12px; background: #171a21; border-top: 1px solid #262b36; }
+  #texto {
+    flex: 1; font: inherit; padding: 10px 12px; border-radius: 10px;
+    background: #10141b; color: #e8eaf0; border: 1px solid #333c4d; resize: none;
+  }
+  #enviar {
+    font: inherit; font-weight: 600; padding: 0 16px; border-radius: 10px;
+    background: #2b5cff; color: #fff; border: 0;
+  }
+  #enviar:disabled { background: #2a3040; color: #7b8497; }
+</style>
+</head>
+<body>
+  <header>
+    <span class="titulo">IA local</span>
+    <label for="modelo" style="font-size:13px;color:#9aa4b8">Modelo</label>
+    <select id="modelo">
+      <option value="grande">Qwen3 1.7B · mejor calidad</option>
+      <option value="chico">Qwen3 0.6B · más rápido</option>
+    </select>
+  </header>
+  <div id="estado">cargando…</div>
+  <div id="hilo"></div>
+  <footer>
+    <textarea id="texto" rows="1" placeholder="Escribe aquí…"></textarea>
+    <button id="enviar" disabled>Enviar</button>
+  </footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
