@@ -1,0 +1,30 @@
+# Prueba de Hermes — corrida #13
+
+commit: bac2e4e2634768510a2d79a6bf7a55306a7288e7 · release pedido: hermes-8
+guardado: 2026-12-16T15:58:41Z
+
+fecha: 2026-12-16T15:58:41Z
+resultado: FALLÓ antes de que el script escribiera su diagnóstico
+resultado del paso de prueba: skipped
+resultado de la construcción del disco: skipped
+código de salida de la prueba: 
+
+## Últimas 120 líneas de la prueba
+(no hubo salida de la prueba)
+
+## Últimas 60 líneas de la construcción del disco
+(no hubo construcción)
+
+## Compilación y firma
+paso de la llave: skipped
+paso del entorno: skipped
+paso de compilar: skipped
+paso de verificar el APK: skipped
+paso de publicar: skipped
+
+(no hubo compilación)
+
+## Verificación del APK (librerías que pide el invitado)
+(no se llegó a verificar)
+
+(no hubo paso de llave)
