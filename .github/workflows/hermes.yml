@@ -232,10 +232,14 @@ jobs:
             echo "App Android con Hermes corriendo dentro de un Linux (QEMU) en el propio"
             echo "teléfono. Sin root, sin Termux, sin cuentas y sin internet para arrancar."
             echo
-            echo "Trae Hermes ya instalado en el disco del invitado. El modelo de lenguaje"
-            echo "NO viene dentro: se baja desde la app y se comprueba su sha256 antes de"
-            echo "usarlo. Dos opciones: Qwen3 0.6B (396,7 MB, el más liviano) o Qwen3 1.7B"
-            echo "(1,1 GB, contesta mejor y pide ~1,3 GB de RAM al usarlo)."
+            echo "Trae Hermes ya instalado en el disco del invitado y el modelo Qwen3 1.7B"
+            echo "DENTRO del APK: 1.107.409.472 bytes, sha256 b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897."
+            echo "Al abrir la app no se descarga nada: copia el modelo a su carpeta y arranca."
+            echo
+            echo "El invitado corre con 1 GB de RAM y el modelo vive fuera de él, en el"
+            echo "proceso de la app. Mientras está cargado pide memoria: en un teléfono de"
+            echo "8 GB conviene cerrar otras apps antes de arrancar. También cabe el Qwen3"
+            echo "0.6B (396,7 MB), que se puede bajar aparte si el teléfono va justo."
             echo
             echo "## Prueba de esta compilación"
             echo
