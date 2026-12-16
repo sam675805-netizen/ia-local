@@ -81,8 +81,12 @@ jobs:
             127.0.0.1 con interfaz compatible con OpenAI. Sin Termux, sin cuentas y
             sin internet.
 
-            Trae dentro Qwen3 1.7B (Q4_K_M). Desde la app se puede bajar Qwen3 4B la
-            primera vez que se elige, con el sha256 comprobado antes de usarlo.
+            Trae dentro Qwen3 1.7B (Q4_K_M). Desde la app se pueden bajar, la primera
+            vez que se eligen y con el sha256 comprobado antes de usarlos:
+
+            - Qwen2.5 3B Instruct (Q4_K_M, 2,10 GB): va lento, pero usable.
+            - Qwen3 4B (Q4_K_M, 2,50 GB): va al límite, puede cerrarse por falta de
+              memoria en un teléfono de 8 GB.
 
             Al abrir, la app arranca el modelo, arranca PicoClaw y muestra su panel.
             Arriba se ve qué modelo está usando y cuánto pesa. Este teléfono (8 GB)
@@ -95,3 +99,4 @@ jobs:
           files: |
             IALocal-PicoClaw.apk
             SHA256.txt
+
