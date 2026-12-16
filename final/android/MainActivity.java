@@ -290,6 +290,31 @@ public class MainActivity extends Activity {
 
     interface ProgressBarCallback { void avance(long bytes); }
 
+    /** Cómo hay que montar la raíz del disco. Lo decide traer-entorno.sh al
+     *  construirlo: con tabla de particiones se monta /dev/vda1, sin ella /dev/vda. */
+    private String[] arranque() {
+        String dev = "/dev/vda";
+        String fs = "ext4";
+        InputStream in = null;
+        try {
+            in = getAssets().open("arranque.conf");
+            java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(in, "UTF-8"));
+            String l;
+            while ((l = r.readLine()) != null) {
+                l = l.trim();
+                if (l.startsWith("ROOT_DEV=")) dev = l.substring(9).trim();
+                if (l.startsWith("ROOT_FSTYPE=")) fs = l.substring(12).trim();
+            }
+        } catch (Exception e) {
+            log("sin arranque.conf, uso " + dev + " y " + fs);
+        } finally {
+            try { if (in != null) in.close(); } catch (IOException ignored) {}
+        }
+        if (dev.length() == 0) dev = "/dev/vda";
+        if (fs.length() == 0) fs = "ext4";
+        return new String[] { dev, fs };
+    }
+
     private Process lanzarQemu(File vm) throws IOException {
         File bin = new File(getApplicationInfo().nativeLibraryDir, "libqemu.so");
         List<String> cmd = new ArrayList<String>();
@@ -300,8 +325,10 @@ public class MainActivity extends Activity {
         cmd.add("-smp"); cmd.add("4");
         cmd.add("-kernel"); cmd.add(new File(vm, "vmlinuz-virt").getAbsolutePath());
         cmd.add("-initrd"); cmd.add(new File(vm, "initramfs-virt").getAbsolutePath());
-        cmd.add("-append"); cmd.add("console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw "
-                + "modules=virtio_blk,ext4 api_token=" + token + " quiet");
+        String[] ar = arranque();
+        log("arranque: root=" + ar[0] + " rootfstype=" + ar[1]);
+        cmd.add("-append"); cmd.add("console=ttyAMA0 root=" + ar[0] + " rootfstype=" + ar[1]
+                + " rootflags=rw modules=virtio_blk,ext4 api_token=" + token + " quiet");
         cmd.add("-drive"); cmd.add("if=none,file=" + new File(vm, "base.qcow2").getAbsolutePath()
                 + ",id=base,format=qcow2");
         cmd.add("-device"); cmd.add("virtio-blk-device,drive=base");

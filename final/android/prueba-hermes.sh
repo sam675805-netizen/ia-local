@@ -25,6 +25,9 @@ TRAB=""
 FASE="inicio"
 MOTIVO=""
 PREGUNTA="Di en una sola frase quien eres."
+APPEND=""           # se arma más abajo; el diagnóstico lo puede necesitar antes
+ROOT_DEV=/dev/vda
+ROOT_FSTYPE=ext4
 
 mkdir -p "$SALIDA" 2>/dev/null || true
 RESP="$SALIDA/prueba-hermes-respuesta.txt"
@@ -34,6 +37,14 @@ VER="$SALIDA/prueba-hermes-version.txt"
 : > "$RESP"; : > "$AGLOG"; : > "$VER"
 
 restante() { echo $(( LIMITE - (SECONDS - INICIO) )); }
+
+# Autolímite: la primera vez que se ejecuta, se relanza bajo `timeout` para que
+# exista un tope duro del sistema aunque alguien lo llame sin envolverlo. La
+# variable PRUEBA_DENTRO evita el bucle. Nada queda como proceso suelto.
+if [ -z "${PRUEBA_DENTRO:-}" ]; then
+    export PRUEBA_DENTRO=1
+    exec timeout -k 30 "$LIMITE" bash "$AQUI/prueba-hermes.sh" "$@"
+fi
 
 diagnostico() {
     local codigo="$1"
@@ -60,6 +71,21 @@ diagnostico() {
         echo
         echo "## Últimas 40 líneas del arranque de QEMU"
         if [ -n "$TRAB" ] && [ -f "$TRAB/qemu.log" ]; then tail -40 "$TRAB/qemu.log"; else echo "(no hay log de QEMU)"; fi
+        echo
+        echo "## Línea de kernel usada"
+        echo "${APPEND:-(no se llegó a armar)}"
+        echo
+        echo "## Información de las imágenes"
+        echo "--- base.qcow2 ---"
+        qemu-img info "$ASSETS/base.qcow2" 2>&1 | head -20
+        if [ -n "$TRAB" ] && [ -f "$TRAB/disco.qcow2" ]; then
+            echo "--- copia que se arrancó ---"
+            qemu-img info "$TRAB/disco.qcow2" 2>&1 | head -12
+        fi
+        if [ -f "$AQUI/imagen-info.txt" ]; then
+            echo "--- imagen-info.txt (tabla de particiones y sistema de archivos) ---"
+            head -60 "$AQUI/imagen-info.txt"
+        fi
         echo
         echo "## Entorno donde corrió"
         echo "carpeta del script: $AQUI"
@@ -91,16 +117,9 @@ terminar() {
         sleep 1
         kill -9 "$QPID" 2>/dev/null
     fi
-    [ -n "${VIGIA:-}" ] && kill "$VIGIA" 2>/dev/null
     diagnostico "$codigo"
     exit "$codigo"
 }
-
-# Vigilante: si el script se pasa del tope (por ejemplo una conexión que se
-# queda abierta sin contestar), se manda TERM a sí mismo y el trap escribe el
-# diagnóstico en vez de esperar para siempre.
-( sleep $(( LIMITE + 15 )); kill -TERM $$ 2>/dev/null ) &
-VIGIA=$!
 
 trap 'MOTIVO="${MOTIVO:-tope de tiempo del script}"; FASE="${FASE} (timeout)"; terminar 124' TERM INT
 trap 'MOTIVO="${MOTIVO:-fallo inesperado}"; terminar 1' ERR
@@ -125,19 +144,39 @@ command -v qemu-system-aarch64 >/dev/null || { MOTIVO="no está qemu-system-aarc
 command -v qemu-img >/dev/null || { MOTIVO="no está qemu-img"; terminar 1; }
 command -v curl >/dev/null || { MOTIVO="no está curl"; terminar 1; }
 
+# Cómo hay que arrancar el disco: lo decide traer-entorno.sh al construirlo.
+if [ -f "$ASSETS/arranque.conf" ]; then
+    ROOT_DEV=$(grep '^ROOT_DEV=' "$ASSETS/arranque.conf" | cut -d= -f2- || echo /dev/vda)
+    ROOT_FSTYPE=$(grep '^ROOT_FSTYPE=' "$ASSETS/arranque.conf" | cut -d= -f2- || echo ext4)
+fi
+[ -n "$ROOT_DEV" ] || ROOT_DEV=/dev/vda
+[ -n "$ROOT_FSTYPE" ] || ROOT_FSTYPE=ext4
+APPEND="console=ttyAMA0 root=$ROOT_DEV rootfstype=$ROOT_FSTYPE rootflags=rw modules=virtio_blk,ext4 api_token=$TOKEN quiet"
+echo "== cómo se va a arrancar =="
+echo "ROOT_DEV=$ROOT_DEV ROOT_FSTYPE=$ROOT_FSTYPE"
+echo "línea de kernel: $APPEND"
+if [ -f "$ASSETS/arranque.conf" ]; then cat "$ASSETS/arranque.conf"; fi
+echo "--- qemu-img info del disco ---"
+qemu-img info "$ASSETS/base.qcow2" 2>&1 | head -20
+
 TRAB=$(mktemp -d)
 FASE="arranque"
 echo "== arrancando el invitado =="
-cp "$ASSETS/base.qcow2" "$TRAB/" || { MOTIVO="no se pudo copiar el disco"; terminar 1; }
-qemu-img create -f qcow2 -b "$ASSETS/base.qcow2" -F qcow2 "$TRAB/overlay.qcow2" 2G >/dev/null \
-  || { MOTIVO="qemu-img no pudo crear el overlay"; terminar 1; }
+# Copia del disco, igual que hace su propia prueba: el invitado arranca sobre una
+# copia exacta, con el mismo tamaño virtual y el mismo formato que usa la app.
+# (Antes se creaba un overlay de 2G sobre un sistema de archivos de 6G: el
+# invitado veía un disco más chico del que decía la cabecera ext4 y el montaje de
+# la raíz fallaba con "Invalid argument".)
+cp "$ASSETS/base.qcow2" "$TRAB/disco.qcow2" || { MOTIVO="no se pudo copiar el disco"; terminar 1; }
+echo "--- copia del disco ---"
+qemu-img info "$TRAB/disco.qcow2" 2>&1 | head -12
 
 qemu-system-aarch64 -M virt -cpu max -m 1536 -smp 4 \
-  -drive if=none,file="$TRAB/overlay.qcow2",id=base,format=qcow2 -device virtio-blk-device,drive=base \
+  -drive if=none,file="$TRAB/disco.qcow2",id=base,format=qcow2 -device virtio-blk-device,drive=base \
   -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$CTRL-:7080,hostfwd=tcp:127.0.0.1:$AGENTE-:8642" \
   -device virtio-net-device,netdev=net0 \
   -kernel "$ASSETS/vmlinuz-virt" -initrd "$ASSETS/initramfs-virt" \
-  -append "console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=$TOKEN quiet" \
+  -append "$APPEND" \
   -nographic > "$TRAB/qemu.log" 2>&1 &
 QPID=$!
 

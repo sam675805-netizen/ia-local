@@ -28,11 +28,58 @@ bash hermes-android/image/build_guest_image.sh
 # Su script escribe siempre en app/src/main/assets/vm/base.qcow2.gz y no toma
 # carpeta de salida por variable, así que se lee de ahí.
 VMSRC="$TRAB/hermes-android/app/src/main/assets/vm"
+gzip -t "$VMSRC/base.qcow2.gz" || { echo "el .gz del disco está dañado"; exit 1; }
 gunzip -c "$VMSRC/base.qcow2.gz" > "$AQUI/assets/base.qcow2"
 cp "$VMSRC/vmlinuz-virt" "$AQUI/assets/vmlinuz-virt"
 cp "$VMSRC/initramfs-virt" "$AQUI/assets/initramfs-virt"
 echo "   disco: $(stat -c%s "$AQUI/assets/base.qcow2") bytes"
 echo "   kernel: $(stat -c%s "$AQUI/assets/vmlinuz-virt") | initramfs: $(stat -c%s "$AQUI/assets/initramfs-virt")"
+
+# Cómo hay que arrancar ese disco: con tabla de particiones se monta la partición,
+# sin ella el disco entero. Se decide aquí y se guarda para la prueba y para la app.
+RAW="$TRAB/hermes-android/.image-build/base.raw"
+INFO="$AQUI/imagen-info.txt"
+{
+    echo "== imagen-info $(date -u +%Y-%m-%dT%H:%M:%SZ) =="
+    echo "--- qemu-img info del base.qcow2 ---"
+    qemu-img info "$AQUI/assets/base.qcow2" 2>&1
+    echo "--- tamaño del archivo ---"
+    stat -c '%n %s bytes' "$AQUI/assets/base.qcow2" 2>&1
+    if [ -f "$RAW" ]; then
+        echo "--- tabla de particiones (sfdisk -d) ---"
+        sfdisk -d "$RAW" 2>&1 | head -20
+        echo "--- fdisk -l ---"
+        fdisk -l "$RAW" 2>&1 | head -20
+        echo "--- tipo de sistema de archivos (blkid -p) ---"
+        blkid -p "$RAW" 2>&1
+        echo "--- cabecera ext4 (dumpe2fs -h) ---"
+        dumpe2fs -h "$RAW" 2>&1 | head -30
+        echo "--- etiqueta y tamaño en bytes del raw ---"
+        stat -c '%n %s bytes' "$RAW" 2>&1
+    else
+        echo "(la receta no dejó el .raw, solo el qcow2)"
+    fi
+} > "$INFO" 2>&1
+cat "$INFO"
+
+ROOT_DEV=/dev/vda
+PARTICIONES=0
+if [ -f "$RAW" ]; then
+    PARTICIONES=$(sfdisk -d "$RAW" 2>/dev/null | grep -c 'start=' || true)
+fi
+[ "${PARTICIONES:-0}" -gt 0 ] && ROOT_DEV=/dev/vda1
+ROOT_FSTYPE=ext4
+if [ -f "$RAW" ]; then
+    T=$(blkid -p -s TYPE -o value "$RAW" 2>/dev/null || true)
+    [ -n "$T" ] && ROOT_FSTYPE="$T"
+fi
+{
+    echo "# cómo arrancar el disco que viene en assets/"
+    echo "ROOT_DEV=$ROOT_DEV"
+    echo "ROOT_FSTYPE=$ROOT_FSTYPE"
+    echo "PARTICIONES=$PARTICIONES"
+} > "$AQUI/assets/arranque.conf"
+echo "   arranque: $(tr '\n' ' ' < "$AQUI/assets/arranque.conf")"
 
 echo "3/4 QEMU arm64 y sus librerías (paquetes de Termux)"
 curl -sSfL --retry 3 -o Packages "https://packages.termux.dev/apt/termux-main/dists/stable/main/binary-aarch64/Packages"

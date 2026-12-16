@@ -19,6 +19,7 @@ cp "$AQUI/AndroidManifest.xml" proj/; cp "$AQUI/strings.xml" proj/res/values/
 [ -f "$AQUI/icono/ic_launcher.png" ] && cp "$AQUI/icono/ic_launcher.png" proj/res/mipmap-xxxhdpi/
 cp "$LIBS"/*.so proj/lib/arm64-v8a/
 for f in base.qcow2 vmlinuz-virt initramfs-virt; do cp "$AQUI/assets/$f" proj/assets/; done
+if [ -f "$AQUI/assets/arranque.conf" ]; then cp "$AQUI/assets/arranque.conf" proj/assets/; fi
 echo "   disco: $(stat -c%s proj/assets/base.qcow2) bytes"
 echo "   kernel: $(stat -c%s proj/assets/vmlinuz-virt) | initramfs: $(stat -c%s proj/assets/initramfs-virt)"
 echo "3/5 enlazar (qcow2 sin recomprimir: se copia tal cual)"

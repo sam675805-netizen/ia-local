@@ -68,7 +68,24 @@ configura el proveedor contra un `llama-server` nativo del runner, arranca el
 agente y le pide una frase. Si no contesta, el workflow falla y no publica.
 Esto es lo que pidió Sam: no se publica sin ver a Hermes contestando.
 
-## 11. Sin su APK de ejemplo ni su imagen publicada
+## 11. Cómo se monta la raíz (y por qué falló el primer intento)
+Su receta crea el sistema de archivos directamente sobre el archivo
+(`mke2fs -t ext4` sobre `base.raw`, sin tabla de particiones) y lo convierte a
+qcow2 comprimido. Con eso, la raíz es el disco entero: `root=/dev/vda`. Nuestra
+primera prueba arrancaba sobre un overlay de 2G encima de un sistema de archivos
+de 6G, así que el invitado veía un disco más chico del que decía la cabecera
+ext4 y el montaje fallaba con `Invalid argument`, cayendo a la shell de
+emergencia del initramfs. Ahora la prueba copia el disco tal cual, como hace su
+propia prueba, y `traer-entorno.sh` decide la línea de arranque mirando la imagen
+(`assets/arranque.conf`: `ROOT_DEV`, `ROOT_FSTYPE`) y la deja también para la app.
+
+## 12. Diagnóstico de la imagen en el repo
+`traer-entorno.sh` deja `imagen-info.txt` con `qemu-img info`, `sfdisk -d`,
+`fdisk -l`, `blkid -p` y `dumpe2fs -h` del disco recién construido. La prueba
+copia eso, la línea de kernel completa y los resultados en `prueba-hermes.txt`,
+que se sube al repo.
+
+## 13. Sin su APK de ejemplo ni su imagen publicada
 No se copia nada binario del proyecto original: ni el APK `HermesLinux-1.2.3`,
 ni `base.qcow2` de su release. Solo su receta y sus scripts del invitado, que
 son MIT.
