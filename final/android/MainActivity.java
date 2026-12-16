@@ -1,0 +1,572 @@
+package com.mundocubos.hermes;
+
+import android.app.Activity;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.net.HttpURLConnection;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.URL;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Mundo Cubos Hermes: Linux dentro del APK (QEMU), Hermes ya instalado en el disco,
+ * y el modelo local descargable.
+ *
+ * Cómo encaja:
+ * - El disco del invitado (qcow2) viaja en assets y se copia tal cual: no se
+ *   descomprime ni se reserva espacio de más, porque un qcow2 solo ocupa lo escrito.
+ * - La app genera un token, lo pasa al invitado por la línea de kernel (api_token=)
+ *   y con él habla con su API de control (7080, reenviada a 17080) para arrancar
+ *   el agente, y con el agente mismo (8642, reenviada a 18642) para chatear.
+ * - El modelo NO va en el APK: se baja desde aquí, se comprueba su sha256 y se
+ *   sirve nativo en 127.0.0.1:8765. El invitado lo ve en 10.0.2.2:8765.
+ *
+ * El invitado y su receta vienen de romeomile/Hermes-Android-Linux (MIT,
+ * Copyright (c) 2026 AI2TH). El aviso completo está en la sección Licencias.
+ */
+public class MainActivity extends Activity {
+
+    static final String TAG = "MCHermes";
+    /** Hermes lee el modelo y el endpoint de config.yaml; el servidor del modelo
+     *  corre en el propio teléfono y el invitado lo ve en 10.0.2.2 (red de QEMU). */
+    static final String CONFIG_MODELO =
+        "{\"settings\":{"
+      + "\"model.provider\":\"custom\","
+      + "\"model.base_url\":\"http://10.0.2.2:8765/v1\","
+      + "\"model.default\":\"local\","
+      + "\"model.api_key\":\"local\","
+      + "\"model.context_length\":\"8192\"}}";
+    static final int PUERTO_MODELO = 8765;
+    static final int PUERTO_CONTROL = 17080;
+    static final int PUERTO_AGENTE = 18642;
+
+    /** Un modelo descargable. */
+    static class Modelo {
+        final String id, nombre, url, sha256, nota;
+        final long bytes;
+        Modelo(String id, String nombre, String url, String sha256, long bytes, String nota) {
+            this.id = id; this.nombre = nombre; this.url = url;
+            this.sha256 = sha256; this.bytes = bytes; this.nota = nota;
+        }
+        String peso() { return String.format("%.2f GB", bytes / 1e9); }
+    }
+
+    static final Modelo M_0_6 = new Modelo("qwen3-0.6b", "Qwen3 0.6B",
+            "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf",
+            "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+            396705472L, "el más liviano; contesta corto");
+
+    static final Modelo M_1_7 = new Modelo("qwen3-1.7b", "Qwen3 1.7B",
+            "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf",
+            "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+            1107409472L, "mejor calidad; deja el teléfono al límite");
+
+    static final Modelo[] MODELOS = {M_0_6, M_1_7};
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private TextView estado, respuesta, registro, chat;
+    private ProgressBar progreso;
+    private EditText caja;
+    private LinearLayout raiz;
+    private final StringBuilder bitacora = new StringBuilder();
+    private Process qemu, modelo;
+    private String token;
+    private volatile boolean listo = false;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        token = tokenNuevo();
+        construirInterfaz();
+        new Thread(new Runnable() { public void run() { ciclo(); } }, "arranque").start();
+    }
+
+    private static String tokenNuevo() {
+        byte[] r = new byte[24];
+        new SecureRandom().nextBytes(r);
+        StringBuilder sb = new StringBuilder();
+        for (byte x : r) sb.append(String.format("%02x", x));
+        return sb.toString();
+    }
+
+    private void construirInterfaz() {
+        raiz = new LinearLayout(this);
+        raiz.setOrientation(LinearLayout.VERTICAL);
+
+        estado = new TextView(this);
+        estado.setPadding(24, 20, 24, 6);
+        estado.setTextSize(15);
+        estado.setTypeface(Typeface.DEFAULT_BOLD);
+        estado.setText("1. Preparando…");
+
+        respuesta = new TextView(this);
+        respuesta.setPadding(24, 4, 24, 6);
+        respuesta.setTextSize(14);
+
+        progreso = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progreso.setMax(100);
+
+        chat = new TextView(this);
+        chat.setPadding(24, 4, 24, 8);
+        chat.setTextSize(14);
+        chat.setTextIsSelectable(true);
+
+        caja = new EditText(this);
+        caja.setHint("Escríbele a Hermes y pulsa Enviar");
+        caja.setTextSize(15);
+
+        Button enviar = new Button(this);
+        enviar.setText("Enviar");
+        enviar.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { mandar(); }
+        });
+
+        Button bajar = new Button(this);
+        bajar.setText("Descargar modelo");
+        bajar.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { elegirModelo(); }
+        });
+
+        LinearLayout fila = new LinearLayout(this);
+        fila.setOrientation(LinearLayout.HORIZONTAL);
+        fila.addView(caja, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        fila.addView(enviar);
+
+        registro = new TextView(this);
+        registro.setTextSize(11);
+        registro.setPadding(24, 8, 24, 20);
+        registro.setTextIsSelectable(true);
+
+        ScrollView sc = new ScrollView(this);
+        sc.addView(registro);
+
+        Button lic = new Button(this);
+        lic.setText("Licencias");
+        lic.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { verLicencias(); }
+        });
+
+        raiz.addView(estado);
+        raiz.addView(respuesta);
+        raiz.addView(progreso);
+        raiz.addView(chat);
+        raiz.addView(fila);
+        LinearLayout fila2 = new LinearLayout(this);
+        fila2.setOrientation(LinearLayout.HORIZONTAL);
+        fila2.addView(bajar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        fila2.addView(lic, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        raiz.addView(fila2);
+        raiz.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        setContentView(raiz);
+    }
+
+    private void paso(final String t) {
+        Log.i(TAG, t);
+        ui.post(new Runnable() { public void run() { estado.setText(t); } });
+    }
+
+    private void log(final String l) {
+        Log.i(TAG, l);
+        ui.post(new Runnable() {
+            public void run() {
+                bitacora.append(l).append('\n');
+                if (bitacora.length() > 12000) bitacora.delete(0, bitacora.length() - 12000);
+                registro.setText(bitacora.toString());
+            }
+        });
+    }
+
+    private void pct(final int p) {
+        ui.post(new Runnable() { public void run() { progreso.setProgress(p); } });
+    }
+
+    private void di(final String t) {
+        ui.post(new Runnable() { public void run() { respuesta.setText(t); } });
+    }
+
+    // ------------------------------------------------------------------ ciclo
+
+    private void ciclo() {
+        try {
+            File vm = new File(getFilesDir(), "vm");
+            if (!vm.isDirectory() && !vm.mkdirs()) throw new IOException("sin carpeta vm");
+
+            paso("1. Copiando el disco del sistema (una sola vez)…");
+            File disco = new File(vm, "base.qcow2");
+            copiarAsset("base.qcow2", disco, new ProgressBarCallback() {
+                public void avance(long bytes) {
+                    pct((int) (bytes * 100 / 176750592L));
+                }
+            });
+            copiarAsset("vmlinuz-virt", new File(vm, "vmlinuz-virt"), null);
+            copiarAsset("initramfs-virt", new File(vm, "initramfs-virt"), null);
+
+            paso("2. Arrancando Linux (QEMU)…");
+            qemu = lanzarQemu(vm);
+
+            paso("3. Esperando al invitado…");
+            if (!esperarPuerto(PUERTO_CONTROL, 600000)) {
+                paso("3. El invitado no abrió su API de control. Mira el registro.");
+                volcar(new File(vm, "qemu.log"));
+                return;
+            }
+            log("API de control arriba en 127.0.0.1:" + PUERTO_CONTROL);
+
+            paso("4. Apuntando Hermes al modelo del teléfono…");
+            log("config: " + control("POST", "/agent/config", CONFIG_MODELO));
+
+            paso("4. Arrancando el agente dentro del invitado…");
+            log("respuesta de /agent/start: " + control("POST", "/agent/start", "{}"));
+
+            paso("5. Esperando al agente (bajo emulación tarda minutos)…");
+            if (!esperarPuerto(PUERTO_AGENTE, 900000)) {
+                paso("5. El agente no abrió su puerto. Mira el registro.");
+                log("estado: " + control("GET", "/agent/status", null));
+                log("log del agente: " + control("GET", "/agent/log?lines=40", null));
+                return;
+            }
+            listo = true;
+            paso("6. Listo. Hermes está corriendo dentro del invitado.");
+            di("Ya puedes escribirle. Si no hay modelo, descárgalo con el botón de abajo.");
+
+            if (archivoModelo() == null) {
+                log("no hay modelo descargado: el agente arrancó pero no podrá contestar");
+                di("Hermes está arriba, pero falta el modelo: pulsa «Descargar modelo».");
+            } else {
+                lanzarModelo(archivoModelo());
+            }
+        } catch (Exception e) {
+            paso("Fallo: " + e);
+            log("excepción: " + e);
+        }
+    }
+
+    // --------------------------------------------------------------- piezas
+
+    private void copiarAsset(String nombre, File destino, ProgressBarCallback cb) throws IOException {
+        if (destino.isFile() && destino.length() > 0) { log("ya está " + nombre); return; }
+        InputStream in = getAssets().open(nombre);
+        File tmp = new File(destino.getPath() + ".parcial");
+        OutputStream out = new FileOutputStream(tmp);
+        byte[] buf = new byte[1 << 20];
+        long hecho = 0; int n;
+        try {
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                hecho += n;
+                if (cb != null) cb.avance(hecho);
+            }
+        } finally {
+            try { out.close(); } catch (IOException ignored) {}
+            try { in.close(); } catch (IOException ignored) {}
+        }
+        if (!tmp.renameTo(destino)) throw new IOException("no pude dejar " + nombre);
+        log("copiado " + nombre + ": " + destino.length() + " bytes");
+    }
+
+    interface ProgressBarCallback { void avance(long bytes); }
+
+    private Process lanzarQemu(File vm) throws IOException {
+        File bin = new File(getApplicationInfo().nativeLibraryDir, "libqemu.so");
+        List<String> cmd = new ArrayList<String>();
+        cmd.add(bin.getAbsolutePath());
+        cmd.add("-M"); cmd.add("virt");
+        cmd.add("-cpu"); cmd.add("max");
+        cmd.add("-m"); cmd.add("1536");
+        cmd.add("-smp"); cmd.add("4");
+        cmd.add("-kernel"); cmd.add(new File(vm, "vmlinuz-virt").getAbsolutePath());
+        cmd.add("-initrd"); cmd.add(new File(vm, "initramfs-virt").getAbsolutePath());
+        cmd.add("-append"); cmd.add("console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw "
+                + "modules=virtio_blk,ext4 api_token=" + token + " quiet");
+        cmd.add("-drive"); cmd.add("if=none,file=" + new File(vm, "base.qcow2").getAbsolutePath()
+                + ",id=base,format=qcow2");
+        cmd.add("-device"); cmd.add("virtio-blk-device,drive=base");
+        cmd.add("-netdev"); cmd.add("user,id=net0,hostfwd=tcp:127.0.0.1:" + PUERTO_CONTROL + "-:7080,"
+                + "hostfwd=tcp:127.0.0.1:" + PUERTO_AGENTE + "-:8642");
+        cmd.add("-device"); cmd.add("virtio-net-device,netdev=net0");
+        cmd.add("-nographic");
+        ProcessBuilder pb = new ProcessBuilder(cmd);
+        pb.directory(vm);
+        pb.environment().put("LD_LIBRARY_PATH", getApplicationInfo().nativeLibraryDir);
+        pb.environment().put("TMPDIR", getFilesDir().getAbsolutePath());
+        pb.redirectErrorStream(true);
+        pb.redirectOutput(new File(vm, "qemu.log"));
+        log("lanzando QEMU con el disco tal cual (sin descomprimir)");
+        return pb.start();
+    }
+
+    /** Llamada a la API de control del invitado. */
+    private String control(String metodo, String ruta, String cuerpo) {
+        return http("http://127.0.0.1:" + PUERTO_CONTROL + ruta, metodo, cuerpo, token, 120000);
+    }
+
+    private String http(String url, String metodo, String cuerpo, String bearer, int timeoutMs) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setRequestMethod(metodo);
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(timeoutMs);
+            c.setRequestProperty("Authorization", "Bearer " + bearer);
+            if (cuerpo != null) {
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                OutputStreamWriter w = new OutputStreamWriter(c.getOutputStream(), "UTF-8");
+                w.write(cuerpo); w.flush(); w.close();
+            }
+            int codigo = c.getResponseCode();
+            InputStream in = codigo >= 400 ? c.getErrorStream() : c.getInputStream();
+            if (in == null) return "HTTP " + codigo;
+            BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+            StringBuilder sb = new StringBuilder(); String l;
+            while ((l = r.readLine()) != null) sb.append(l).append('\n');
+            r.close();
+            return "HTTP " + codigo + " " + sb.toString().trim();
+        } catch (Exception e) {
+            return "error: " + e;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    private boolean esperarPuerto(int puerto, long maxMs) throws InterruptedException {
+        long hasta = System.currentTimeMillis() + maxMs;
+        while (System.currentTimeMillis() < hasta) {
+            if (escucha(puerto)) return true;
+            if (qemu != null) {
+                try { qemu.exitValue(); log("QEMU terminó con código " + qemu.exitValue()); return false; }
+                catch (IllegalThreadStateException vivo) { }
+            }
+            Thread.sleep(2000);
+        }
+        return false;
+    }
+
+    private boolean escucha(int puerto) {
+        Socket s = new Socket();
+        try { s.connect(new InetSocketAddress("127.0.0.1", puerto), 300); return true; }
+        catch (IOException e) { return false; }
+        finally { try { s.close(); } catch (IOException ignored) {} }
+    }
+
+    private void volcar(File f) {
+        if (!f.isFile()) return;
+        try {
+            BufferedReader r = new BufferedReader(new InputStreamReader(new java.io.FileInputStream(f), "UTF-8"));
+            String l; int n = 0;
+            while ((l = r.readLine()) != null && n++ < 80) log("  " + l);
+            r.close();
+        } catch (IOException e) { log("(no pude leer " + f.getName() + ")"); }
+    }
+
+    // ---------------------------------------------------------------- chat
+
+    private void mandar() {
+        final String texto = caja.getText().toString().trim();
+        if (texto.length() == 0) return;
+        if (!listo) { di("Todavía no: espera a que Hermes termine de arrancar."); return; }
+        caja.setText("");
+        chat.setText(chat.getText() + "\nYo: " + texto + "\n");
+        new Thread(new Runnable() {
+            public void run() {
+                long t0 = System.currentTimeMillis();
+                String cuerpo = "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\""
+                        + texto.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\"}]}";
+                String r = http("http://127.0.0.1:" + PUERTO_AGENTE + "/v1/chat/completions",
+                        "POST", cuerpo, token, 900000);
+                long seg = (System.currentTimeMillis() - t0) / 1000;
+                String cont = r;
+                try {
+                    org.json.JSONObject o = new org.json.JSONObject(r.substring(r.indexOf('{')));
+                    cont = o.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+                } catch (Exception ignored) { }
+                final String salida = cont.trim();
+                ui.post(new Runnable() { public void run() {
+                    chat.setText(chat.getText() + "Hermes (" + seg + " s): " + salida + "\n");
+                }});
+                log("respuesta de Hermes en " + seg + " s");
+            }
+        }, "chat").start();
+    }
+
+    // -------------------------------------------------------------- modelos
+
+    private File carpetaModelos() {
+        File d = new File(getFilesDir(), "modelos");
+        if (!d.isDirectory()) d.mkdirs();
+        return d;
+    }
+
+    private File archivoModelo() {
+        File[] f = carpetaModelos().listFiles();
+        if (f != null) for (File x : f) if (x.getName().endsWith(".gguf") && x.length() > 100L * 1024 * 1024) return x;
+        return null;
+    }
+
+    private void elegirModelo() {
+        String[] nombres = new String[MODELOS.length];
+        for (int i = 0; i < MODELOS.length; i++) {
+            nombres[i] = MODELOS[i].nombre + " · " + MODELOS[i].peso() + " — " + MODELOS[i].nota;
+        }
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Modelo a descargar")
+            .setItems(nombres, new android.content.DialogInterface.OnClickListener() {
+                public void onClick(android.content.DialogInterface d, int cual) { bajar(MODELOS[cual]); }
+            })
+            .setMessage("Se baja a la carpeta de la app y se comprueba su huella antes de usarlo. "
+                      + "Este teléfono tiene poco espacio libre: el 1.7B lo deja al límite.")
+            .setNegativeButton("Cancelar", null)
+            .show();
+    }
+
+    private void bajar(final Modelo m) {
+        new Thread(new Runnable() {
+            public void run() {
+                File destino = new File(carpetaModelos(), m.id + ".gguf");
+                File tmp = new File(destino.getPath() + ".parcial");
+                paso("Descargando " + m.nombre + " (" + m.peso() + ")…");
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(m.url).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(30000);
+                    c.setReadTimeout(60000);
+                    long total = c.getContentLengthLong();
+                    InputStream in = c.getInputStream();
+                    OutputStream out = new FileOutputStream(tmp);
+                    byte[] buf = new byte[1 << 20];
+                    long hecho = 0; int n, ultimo = -1;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        hecho += n;
+                        int p = total > 0 ? (int) (hecho * 100 / total) : 0;
+                        if (p != ultimo && p % 2 == 0) { ultimo = p; pct(p); }
+                    }
+                    out.close(); in.close(); c.disconnect();
+                } catch (Exception e) {
+                    tmp.delete();
+                    paso("No se pudo descargar: " + e);
+                    return;
+                }
+                if (tmp.length() != m.bytes) {
+                    tmp.delete();
+                    paso("La descarga no quedó completa. Se borró; vuelve a intentar.");
+                    return;
+                }
+                paso("Comprobando la huella del modelo…");
+                if (!hashCuadra(tmp, m.sha256)) {
+                    tmp.delete();
+                    paso("El archivo no cuadra con su huella. Se borró y no se usará.");
+                    return;
+                }
+                if (!tmp.renameTo(destino)) {
+                    tmp.delete();
+                    paso("No pude dejar el modelo en su carpeta.");
+                    return;
+                }
+                paso("Modelo listo: " + m.nombre);
+                pct(100);
+                lanzarModelo(destino);
+            }
+        }, "descarga").start();
+    }
+
+    private boolean hashCuadra(File f, String esperado) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            InputStream in = new java.io.FileInputStream(f);
+            byte[] buf = new byte[1 << 20];
+            int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            in.close();
+            StringBuilder sb = new StringBuilder();
+            for (byte x : md.digest()) sb.append(String.format("%02x", x));
+            return sb.toString().equals(esperado);
+        } catch (Exception e) {
+            log("no pude calcular la huella: " + e);
+            return false;
+        }
+    }
+
+    private void lanzarModelo(File mod) {
+        try {
+            File bin = new File(getApplicationInfo().nativeLibraryDir, "libllama-server.so");
+            ProcessBuilder pb = new ProcessBuilder(bin.getAbsolutePath(),
+                    "--model", mod.getAbsolutePath(),
+                    "--host", "127.0.0.1", "--port", String.valueOf(PUERTO_MODELO),
+                    "--ctx-size", "4096", "--threads", "4", "--jinja");
+            pb.environment().put("LD_LIBRARY_PATH", getApplicationInfo().nativeLibraryDir);
+            pb.redirectErrorStream(true);
+            pb.redirectOutput(new File(getFilesDir(), "modelo.log"));
+            modelo = pb.start();
+            log("modelo nativo lanzado: " + mod.getName());
+            di("Modelo en marcha. El invitado lo ve en 10.0.2.2:" + PUERTO_MODELO + ".");
+        } catch (Exception e) {
+            log("no pude lanzar el modelo: " + e);
+        }
+    }
+
+
+    /** Avisos de licencia de todo lo que va dentro de la app. */
+    private static final String LICENCIAS =
+        "Esta app incluye piezas de otros proyectos, cada una con su licencia.\n\n"
+      + "1) Hermes-Android-Linux (receta del Linux invitado, scripts del invitado)\n"
+      + "   MIT License. Copyright (c) 2026 AI2TH.\n"
+      + "   https://github.com/romeomile/Hermes-Android-Linux\n"
+      + "   Se usa su receta de construccion (image/build_guest_image.sh) para armar\n"
+      + "   nuestro propio disco con Hermes dentro; no se redistribuye su imagen publicada.\n\n"
+      + "2) Hermes Agent (Nous Research)\n"
+      + "   https://github.com/NousResearch/hermes-agent - MIT / Other. Sin modificaciones.\n\n"
+      + "3) QEMU (emulador, paquetes de Termux)\n"
+      + "   GPLv2. El binario se usa sin modificar; el codigo fuente esta en\n"
+      + "   https://github.com/termux/termux-packages y https://www.qemu.org\n\n"
+      + "4) Alpine Linux (kernel, initramfs y paquetes del invitado)\n"
+      + "   https://alpinelinux.org - licencias varias, ver /usr/share/licenses dentro del invitado.\n\n"
+      + "5) llama.cpp (para servir el modelo en el telefono)\n"
+      + "   MIT. https://github.com/ggml-org/llama.cpp\n\n"
+      + "6) Qwen3 0.6B y Qwen3 1.7B (modelos, se descargan aparte)\n"
+      + "   Apache License 2.0. Copyright Alibaba Cloud.\n"
+      + "   https://huggingface.co/Qwen\n\n"
+      + "El texto completo de la licencia MIT de Hermes-Android-Linux esta en el\n"
+      + "archivo LICENSE del repositorio del proyecto.";
+
+    private void verLicencias() {
+        ui.post(new Runnable() { public void run() {
+            new android.app.AlertDialog.Builder(MainActivity.this)
+                .setTitle("Licencias")
+                .setMessage(LICENCIAS)
+                .setPositiveButton("Cerrar", null)
+                .show();
+        }});
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (qemu != null) { try { qemu.destroy(); } catch (Exception ignored) {} }
+        if (modelo != null) { try { modelo.destroy(); } catch (Exception ignored) {} }
+        super.onDestroy();
+    }
+}
