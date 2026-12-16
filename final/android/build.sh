@@ -29,8 +29,17 @@ mkdir -p proj/assets proj/java/com/mundocubos/hermes proj/res/values proj/res/mi
 cp "$AQUI/MainActivity.java" proj/java/com/mundocubos/hermes/
 cp "$AQUI/AndroidManifest.xml" proj/; cp "$AQUI/strings.xml" proj/res/values/
 [ -f "$AQUI/icono/ic_launcher.png" ] && cp "$AQUI/icono/ic_launcher.png" proj/res/mipmap-xxxhdpi/
+if [ -z "$(ls -A "$LIBS" 2>/dev/null)" ]; then
+  echo "FALTA lo nativo: la carpeta $LIBS esta vacia."
+  echo "Antes de compilar tiene que correr traer-entorno.sh, que deja ahi las .so de QEMU."
+  exit 1
+fi
 cp "$LIBS"/*.so proj/lib/arm64-v8a/
-for f in base.qcow2 vmlinuz-virt initramfs-virt; do cp "$AQUI/assets/$f" proj/assets/; done
+echo "   librerias nativas: $(ls "$LIBS" | wc -l)"
+for f in base.qcow2 vmlinuz-virt initramfs-virt; do
+  [ -s "$AQUI/assets/$f" ] || { echo "FALTA $AQUI/assets/$f (lo deja traer-entorno.sh)"; exit 1; }
+  cp "$AQUI/assets/$f" proj/assets/
+done
 if [ -f "$AQUI/assets/arranque.conf" ]; then cp "$AQUI/assets/arranque.conf" proj/assets/; fi
 echo "   disco: $(stat -c%s proj/assets/base.qcow2) bytes"
 echo "   kernel: $(stat -c%s proj/assets/vmlinuz-virt) | initramfs: $(stat -c%s proj/assets/initramfs-virt)"

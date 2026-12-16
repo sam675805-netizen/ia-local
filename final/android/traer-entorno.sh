@@ -1,19 +1,23 @@
 #!/bin/bash
-# Prepara lo que va dentro del APK:
-#   - QEMU arm64 (paquetes de Termux) y solo las librerías que usa
-#   - el disco del invitado CON HERMES DENTRO, construido con la receta MIT de
-#     romeomile/Hermes-Android-Linux (no se copia su imagen publicada)
-#   - kernel e initramfs de Alpine virt
+# Prepara lo que va DENTRO del APK:
+#   1. el disco del invitado CON HERMES DENTRO, construido con la receta MIT de
+#      romeomile/Hermes-Android-Linux (no se copia su imagen publicada)
+#   2. QEMU arm64 (paquetes de Termux) y solo las librerías que usa el binario
+#
+# Deja: assets/base.qcow2, assets/vmlinuz-virt, assets/initramfs-virt,
+#       assets/arranque.conf, imagen-info.txt y libs/*.so
 # Necesita root (chroot), qemu-img, mke2fs y binfmt de aarch64.
 set -e
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 export AQUI
-TRAB="${TRAB:-$(mktemp -d)}"
-[ -n "$TRAB_FIJO" ] || trap 'rm -rf "$TRAB"' EXIT
+if [ -n "$TRAB" ] && [ -d "$TRAB" ]; then
+  : # carpeta de trabajo dada (para reintentar sin volver a bajar)
+else
+  TRAB="$(mktemp -d)"
+  trap 'rm -rf "$TRAB"' EXIT
+fi
 mkdir -p "$AQUI/libs" "$AQUI/assets"
 cd "$TRAB"
-
-comprobar() { R=$(sha256sum "$1" | cut -d' ' -f1); [ "$R" = "$2" ] || { echo "sha256 distinto en $1"; exit 1; }; }
 
 echo "1/4 receta del invitado (MIT, romeomile/Hermes-Android-Linux)"
 PIN="${HERMES_ANDROID_COMMIT:-main}"
@@ -28,7 +32,8 @@ bash hermes-android/image/build_guest_image.sh
 # Su script escribe siempre en app/src/main/assets/vm/base.qcow2.gz y no toma
 # carpeta de salida por variable, así que se lee de ahí.
 VMSRC="$TRAB/hermes-android/app/src/main/assets/vm"
-gzip -t "$VMSRC/base.qcow2.gz" || { echo "el .gz del disco está dañado"; exit 1; }
+[ -s "$VMSRC/base.qcow2.gz" ] || { echo "error: la receta no dejó base.qcow2.gz"; exit 1; }
+gzip -t "$VMSRC/base.qcow2.gz" || { echo "error: el .gz del disco está dañado"; exit 1; }
 gunzip -c "$VMSRC/base.qcow2.gz" > "$AQUI/assets/base.qcow2"
 cp "$VMSRC/vmlinuz-virt" "$AQUI/assets/vmlinuz-virt"
 cp "$VMSRC/initramfs-virt" "$AQUI/assets/initramfs-virt"
@@ -54,7 +59,7 @@ INFO="$AQUI/imagen-info.txt"
         blkid -p "$RAW" 2>&1
         echo "--- cabecera ext4 (dumpe2fs -h) ---"
         dumpe2fs -h "$RAW" 2>&1 | head -30
-        echo "--- etiqueta y tamaño en bytes del raw ---"
+        echo "--- tamaño del raw ---"
         stat -c '%n %s bytes' "$RAW" 2>&1
     else
         echo "(la receta no dejó el .raw, solo el qcow2)"
@@ -81,8 +86,11 @@ fi
 } > "$AQUI/assets/arranque.conf"
 echo "   arranque: $(tr '\n' ' ' < "$AQUI/assets/arranque.conf")"
 
-echo "3/4 QEMU arm64 y sus librerías (paquetes de Termux)"
-curl -sSfL --retry 3 -o Packages "https://packages.termux.dev/apt/termux-main/dists/stable/main/binary-aarch64/Packages"
+echo "3/4 índice de paquetes de Termux"
+curl -sSfL --retry 3 -o Packages \
+  "https://packages.termux.dev/apt/termux-main/dists/stable/main/binary-aarch64/Packages"
+
+echo "4/4 QEMU y sus dependencias (solo las que usa el binario)"
 mkdir -p debs x
 python3 - <<'PY'
 import os
@@ -93,9 +101,11 @@ for b in txt.split('\n\n'):
     for l in b.splitlines():
         if ':' not in l: continue
         k, v = l.split(':', 1)
-        if k.strip() in ('Package','Filename','Depends'): d[k.strip()] = v.strip()
+        k = k.strip()
+        if k in ('Package', 'Filename', 'Depends', 'Size'): d[k] = v.strip()
     if d.get('Package'): pkgs[d['Package']] = d
-vistos, cola = set(), ['qemu-system-aarch64-headless']
+raiz = 'qemu-system-aarch64-headless'
+vistos, cola = set(), [raiz]
 while cola:
     p = cola.pop()
     if p in vistos: continue
@@ -104,30 +114,38 @@ while cola:
         dep = dep.strip().split('(')[0].split('|')[0].strip()
         if dep and dep not in vistos: cola.append(dep)
 faltan = [p for p in vistos if p not in pkgs]
-if faltan: raise SystemExit('sin índice: %s' % faltan)
-open('urls.txt','w').write('\n'.join('https://packages.termux.dev/apt/termux-main/'+pkgs[p]['Filename'] for p in sorted(vistos)))
-print('   paquetes:', len(vistos))
+if faltan: raise SystemExit('paquetes sin índice: %s' % faltan)
+with open('urls.txt', 'w') as f:
+    for p in sorted(vistos):
+        f.write('https://packages.termux.dev/apt/termux-main/%s\n' % pkgs[p]['Filename'])
+print('   paquetes a bajar:', len(vistos))
 PY
 while read -r U; do F=$(basename "$U"); [ -f "debs/$F" ] || curl -sSfL --retry 3 -o "debs/$F" "$U"; done < urls.txt
+[ -n "$(ls -A debs 2>/dev/null)" ] || { echo "error: no se bajó ningún paquete de Termux"; exit 1; }
 for d in debs/*.deb; do n=$(basename "$d" .deb); mkdir -p "x/$n"; (cd "x/$n" && ar x "../../$d" && tar xf data.tar.xz); done
+
 python3 - <<'PY'
 import subprocess, glob, os, shutil, sys
 raiz = os.path.abspath('x')
 def dyn(p):
-    out = subprocess.run(['readelf','-d',p], capture_output=True, text=True).stdout
+    out = subprocess.run(['readelf', '-d', p], capture_output=True, text=True).stdout
     son, need = None, []
     for l in out.splitlines():
         if 'SONAME' in l: son = l.split('[')[1].rstrip(']')
         if 'NEEDED' in l: need.append(l.split('[')[1].rstrip(']'))
     return son, need
 so = {}
-for f in glob.glob(raiz+'/**/*.so*', recursive=True):
+for f in glob.glob(raiz + '/**/*.so*', recursive=True):
     if not os.path.isfile(f) or os.path.islink(f): continue
     so.setdefault(os.path.basename(f), f)
-    son,_ = dyn(f)
+    son, _ = dyn(f)
     if son: so.setdefault(son, f)
-bin_qemu = glob.glob(raiz+'/**/qemu-system-aarch64', recursive=True)[0]
-sistema = {'libc.so','libm.so','libdl.so','liblog.so','libandroid.so','libnativehelper.so','libnativewindow.so','libGLESv2.so','libEGL.so','libOpenSLES.so','libjnigraphics.so','libvulkan.so'}
+cand = glob.glob(raiz + '/**/qemu-system-aarch64', recursive=True)
+if not cand: sys.exit('no encontré el binario de qemu entre los paquetes')
+bin_qemu = cand[0]
+sistema = {'libc.so','libm.so','libdl.so','liblog.so','libandroid.so','libnativehelper.so',
+           'libnativewindow.so','libGLESv2.so','libEGL.so','libOpenSLES.so','libjnigraphics.so',
+           'libvulkan.so'}
 vistos, cola, falta = set(), [bin_qemu], set()
 while cola:
     p = cola.pop()
@@ -139,14 +157,43 @@ while cola:
         if f: cola.append(f)
         else: falta.add(n)
 if falta: sys.exit('librerías sin resolver: %s' % sorted(falta))
+libs = [p for p in vistos if p != bin_qemu]
 dest = os.environ['AQUI'] + '/libs'
 os.makedirs(dest, exist_ok=True)
-for p in vistos:
-    if p == bin_qemu: continue
-    shutil.copy2(p, os.path.join(dest, os.path.basename(p)))
+for p in libs: shutil.copy2(p, os.path.join(dest, os.path.basename(p)))
 shutil.copy2(bin_qemu, os.path.join(dest, 'libqemu.so'))
-print('   librerías de QEMU:', len(vistos))
+for f in glob.glob(dest + '/*'): os.chmod(f, 0o755)
+print('   librerías copiadas: %d' % (len(libs) + 1))
 PY
 
-echo "4/4 listo"
+echo "comprobación final de libs/"
+python3 - "$AQUI/libs" <<'PY'
+import subprocess, glob, os, sys
+L = sys.argv[1]
+sistema = {'libc.so','libm.so','libdl.so','liblog.so','libandroid.so','libnativehelper.so',
+           'libnativewindow.so','libGLESv2.so','libEGL.so','libOpenSLES.so','libjnigraphics.so',
+           'libvulkan.so'}
+def dyn(p):
+    out = subprocess.run(['readelf', '-d', p], capture_output=True, text=True).stdout
+    son, need = None, []
+    for l in out.splitlines():
+        if 'SONAME' in l: son = l.split('[')[1].rstrip(']')
+        if 'NEEDED' in l: need.append(l.split('[')[1].rstrip(']'))
+    return son, need
+tenemos = set()
+for f in glob.glob(L + '/*'):
+    tenemos.add(os.path.basename(f))
+    son, _ = dyn(f)
+    if son: tenemos.add(son)
+faltan = {}
+for f in glob.glob(L + '/*'):
+    for n in dyn(f)[1]:
+        if n in sistema or n in tenemos: continue
+        faltan.setdefault(n, []).append(os.path.basename(f))
+print('   archivos en libs/: %d' % len(tenemos))
+print('   sin resolver:', faltan if faltan else 'ninguna')
+if len(tenemos) < 10: sys.exit('quedaron muy pocas librerías en libs/')
+if faltan: sys.exit(1)
+PY
+echo "listo: libs/ y assets/ preparados"
 du -sh "$AQUI/libs" "$AQUI/assets"
