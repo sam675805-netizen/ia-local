@@ -44,10 +44,12 @@ RESP=$(curl -s -m 900 -X POST "http://127.0.0.1:$AGENTE/v1/chat/completions" \
 echo "$RESP" | head -c 1500; echo
 echo "-------------------------------"
 echo "$RESP" > "$ASSETS/../prueba-hermes.txt"
-if echo "$RESP" | grep -q '"content"'; then
-  echo "PRUEBA OK: Hermes contestó."
+printf '%s' "$RESP" > "$ASSETS/../prueba-hermes-respuesta.txt"
+LARGO=$(printf '%s' "$RESP" | wc -c)
+if [ "$LARGO" -gt 60 ] && ! echo "$RESP" | grep -q '"error"'; then
+  echo "PRUEBA OK: Hermes contestó ($LARGO bytes de respuesta)."
 else
-  echo "PRUEBA FALLÓ: Hermes no contestó."
+  echo "PRUEBA FALLÓ: Hermes no contestó ($LARGO bytes)."
   curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/log?lines=60" | head -c 3000; echo
   tail -30 qemu.log
   exit 1

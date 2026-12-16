@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
     static final Modelo M_1_7 = new Modelo("qwen3-1.7b", "Qwen3 1.7B",
             "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf",
             "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
-            1107409472L, "mejor calidad; ocupa 1,1 GB y pide más memoria");
+            1107409472L, "mejor calidad; 1,1 GB y pide ~1,3 GB de RAM al usarlo");
 
     static final Modelo[] MODELOS = {M_0_6, M_1_7};
 
