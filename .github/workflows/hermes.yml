@@ -108,8 +108,28 @@ jobs:
             sleep 2
           done
           # Si el servidor del modelo no está, la prueba no tiene sentido: se corta aquí.
-          curl -sf -m 10 http://127.0.0.1:8765/v1/models >/dev/null \
-            || { echo "el servidor del modelo de prueba no responde"; tail -30 /tmp/modelo.log; exit 1; }
+          # Y no basta con que conteste una vez: antes el paso decía "éxito" y el
+          # servidor podía morir después. Se imprime todo lo que hace falta para
+          # saber por qué, y se vuelve a comprobar 20s más tarde.
+          CODIGO=$(curl -s -o /tmp/models.json -w '%{http_code}' -m 10 http://127.0.0.1:8765/v1/models || echo 000)
+          echo "HTTP /v1/models: $CODIGO"
+          echo "cuerpo (400 bytes): $(head -c 400 /tmp/models.json 2>/dev/null)"
+          echo "procesos llama-server:"; ps -o pid,etime,rss,cmd -C llama-server || ps aux | grep '[l]lama-server' || echo "NINGUNO VIVO"
+          if [ "$CODIGO" != "200" ]; then
+            echo "el servidor del modelo de prueba NO responde (HTTP $CODIGO): no se sigue"
+            tail -40 /tmp/modelo.log
+            exit 1
+          fi
+          sleep 20
+          CODIGO2=$(curl -s -o /dev/null -w '%{http_code}' -m 10 http://127.0.0.1:8765/v1/models || echo 000)
+          echo "HTTP /v1/models a los 20s: $CODIGO2"
+          if [ "$CODIGO2" != "200" ]; then
+            echo "el servidor del modelo se cayó a los 20s (HTTP $CODIGO2)"
+            ps -o pid,etime,rss,cmd -C llama-server || echo "NINGUNO VIVO"
+            tail -60 /tmp/modelo.log
+            exit 1
+          fi
+          echo "modelo de prueba arriba y vivo a los 20s"
 
       # Se llama con "bash" a propósito: no depende del permiso de ejecución,
       # que es lo primero que se pierde al subir archivos a mano al repo.
@@ -319,18 +339,36 @@ jobs:
           echo "-----------------------------"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f prueba-hermes.txt "$DIAG" prueba-hermes-respuesta.txt prueba-hermes-agente.log \
-            prueba-hermes-version.txt prueba-salida.txt construccion.txt compilacion.txt \
-            firma.txt final/android/imagen-info.txt final/android/assets/arranque.conf 2>/dev/null
+          # Un "git add" con un solo nombre que no exista no agrega NADA (fatal:
+          # pathspec did not match). Eso pasó en la corrida 11: el diagnóstico se
+          # escribió, no se pudo agregar y se perdió. Se agrega uno por uno y solo
+          # si el archivo existe.
+          for f in prueba-hermes.txt "$DIAG" prueba-hermes-respuesta.txt prueba-hermes-agente.log \
+                   prueba-hermes-version.txt prueba-salida.txt construccion.txt compilacion.txt \
+                   firma.txt final/android/imagen-info.txt final/android/assets/arranque.conf \
+                   prueba-hermes-modelo-host.txt prueba-hermes-modelo-host.log \
+                   prueba-hermes-modelo-invitado.txt prueba-hermes-control-api.log; do
+            [ -e "$f" ] && git add -f "$f"
+          done
           git commit -m "prueba de Hermes: $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "nada nuevo que guardar"
-          if git push origin HEAD:main; then
-            echo "diagnóstico guardado en main"
-          elif git push origin HEAD:master; then
-            echo "diagnóstico guardado en master"
-          elif git push -f origin HEAD:refs/heads/diagnostico-hermes; then
-            echo "diagnóstico guardado en la rama diagnostico-hermes"
-          else
-            echo "NO se pudo subir el diagnóstico al repo"
+          if git diff --cached --quiet && git diff --quiet; then
+            echo "AVISO: no hay nada preparado para subir (revisar el git add de arriba)"
+          fi
+          # Decir "guardado" porque el push terminó sin error no basta: se lee de
+          # vuelta el remoto y se compara el commit. Si no coincide, se avisa.
+          SUBIDO="no"
+          if git push origin HEAD:main; then SUBIDO="main"
+          elif git push origin HEAD:master; then SUBIDO="master"
+          elif git push -f origin HEAD:refs/heads/diagnostico-hermes; then SUBIDO="diagnostico-hermes"
+          else echo "NO se pudo subir el diagnóstico al repo"; fi
+          if [ "$SUBIDO" != "no" ]; then
+            LOCAL=$(git rev-parse HEAD)
+            REMOTO=$(git ls-remote origin "refs/heads/$SUBIDO" | cut -f1)
+            if [ "$LOCAL" = "$REMOTO" ]; then
+              echo "diagnóstico VERIFICADO en $SUBIDO ($LOCAL)"
+            else
+              echo "el push dijo que sí pero el remoto NO tiene ese commit: local=$LOCAL remoto=$REMOTO"
+            fi
           fi
           git log --oneline -3
 
