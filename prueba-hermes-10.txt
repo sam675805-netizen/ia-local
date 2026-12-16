@@ -1,0 +1,271 @@
+# Prueba de Hermes — corrida #10
+
+commit: c142051bb926c0218763605ba9d4ec936f7a44e4 · release pedido: hermes-8
+guardado: 2026-12-16T14:42:06Z
+
+# Prueba de Hermes
+
+fecha: 2026-12-16T14:42:06Z
+resultado: FALLÓ (código 124)
+fase donde quedó: pregunta (timeout)
+motivo: tope de tiempo del script
+segundos que duró: 841 (tope del script: 840s)
+
+## Pregunta
+¿Cuanto es 2+2? Responde solo con el resultado, en letras, sin nada mas.
+palabra esperada en la respuesta: cuatro (intentos usados: 3 de 3)
+
+## Respuesta cruda
+(vacía)
+
+## Versión de Hermes dentro del invitado
+{"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
+## Últimas 40 líneas del log del agente
+(no se pudo leer)
+
+## Últimas 40 líneas del arranque de QEMU
+
+ * /proc is already mounted
+ * Mounting /run ... [ ok ]
+ * /run/openrc: creating directory
+ * /run/lock: creating directory
+ * /run/lock: correcting owner
+ * Caching service dependencies ... [ ok ]
+ * Remounting /dev according to fstab ... [ ok ]
+ * Mounting /dev/mqueue ... [ ok ]
+ * Loading modules ...modprobe: can't change directory to '/lib/modules': No such file or directory
+modprobe: can't change directory to '/lib/modules': No such file or directory
+ [ ok ]
+ * Checking local filesystems  ... [ ok ]
+ * Remounting filesystems ... [ ok ]
+ * Mounting local filesystems ... [ ok ]
+ * Configuring kernel parameters ...sysctl: cannot stat /proc/sys/net/ipv6/conf/all/accept_redirects: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/accept_source_route: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/default/use_tempaddr: No such file or directory
+sysctl: cannot stat /proc/sys/net/ipv6/conf/all/use_tempaddr: No such file or directory
+ [ ok ]
+ * Migrating /var/lock to /run/lock ... [ ok ]
+ * Creating user login records ... [ ok ]
+ * Setting hostname ... [ ok ]
+ * Setting system clock using the hardware clock [UTC] ... [ ok ]
+ * Starting busybox syslog ... [ ok ]
+ * Starting networking ... *   lo ... [ ok ]
+ *   eth0 ... [ ok ]
+ * Starting Hermes guest services ...=== Hermes Android Linux guest bootstrap ===
+token received from the kernel command line
+agent config prepared (api_server on 0.0.0.0:8642)
+The filesystem is already 1572864 (4k) blocks long.  Nothing to do!
+
+[ready] root filesystem 5960 MB, 5476 MB free
+starting the control API on 0.0.0.0:7080
+agent started (pid 1365)
+[ready] control-api
+[ready] agent (port 8642 after 26s)
+=== bootstrap complete ===
+ [ ok ]
+qemu-system-aarch64: terminating on signal 15 from pid 8319 (timeout)
+
+## Línea de kernel usada
+console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797431285 quiet
+
+## Información de las imágenes
+--- base.qcow2 ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+--- copia que se arrancó ---
+image: /tmp/tmp.G6nRAcsGMl/disco.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 231 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+--- imagen-info.txt (tabla de particiones y sistema de archivos) ---
+== imagen-info 2026-12-16T14:26:08Z ==
+--- qemu-img info del base.qcow2 ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+--- tamaño del archivo ---
+/home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2 178257920 bytes
+--- tabla de particiones (sfdisk -d) ---
+sfdisk: /tmp/tmp.d63GwfGv0d/hermes-android/.image-build/base.raw: does not contain a recognized partition table
+--- fdisk -l ---
+Disk /tmp/tmp.d63GwfGv0d/hermes-android/.image-build/base.raw: 6 GiB, 6442450944 bytes, 12582912 sectors
+Units: sectors of 1 * 512 = 512 bytes
+Sector size (logical/physical): 512 bytes / 512 bytes
+I/O size (minimum/optimal): 512 bytes / 512 bytes
+--- tipo de sistema de archivos (blkid -p) ---
+/tmp/tmp.d63GwfGv0d/hermes-android/.image-build/base.raw: LABEL="hermes-root" UUID="e5e4ae13-d04a-402d-8013-2caf074cbb45" VERSION="1.0" FSBLOCKSIZE="4096" BLOCK_SIZE="4096" FSLASTBLOCK="1572864" FSSIZE="6442450944" TYPE="ext4" USAGE="filesystem"
+--- cabecera ext4 (dumpe2fs -h) ---
+dumpe2fs 1.47.2 (1-Jan-2025)
+Filesystem volume name:   hermes-root
+Last mounted on:          <not available>
+Filesystem UUID:          e5e4ae13-d04a-402d-8013-2caf074cbb45
+Filesystem magic number:  0xEF53
+Filesystem revision #:    1 (dynamic)
+Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
+Filesystem flags:         signed_directory_hash 
+Default mount options:    user_xattr acl
+Filesystem state:         clean
+Errors behavior:          Continue
+Filesystem OS type:       Linux
+Inode count:              393216
+Block count:              1572864
+Reserved block count:     0
+Overhead clusters:        47208
+Free blocks:              1405892
+Free inodes:              372647
+First block:              0
+Block size:               4096
+Fragment size:            4096
+Group descriptor size:    64
+Reserved GDT blocks:      767
+Blocks per group:         32768
+Fragments per group:      32768
+Inodes per group:         8192
+Inode blocks per group:   512
+Flex block group size:    16
+Filesystem created:       Wed Dec 16 14:25:45 2026
+
+## Entorno donde corrió
+carpeta del script: /home/runner/work/ia-local/ia-local/final/android
+carpeta de assets: /home/runner/work/ia-local/ia-local/final/android/assets
+usuario: runner uid: 1001
+directorio actual: /home/runner/work/ia-local/ia-local
+qemu-system-aarch64: /usr/bin/qemu-system-aarch64
+qemu-img: /usr/bin/qemu-img
+curl: /usr/bin/curl
+permiso del script: -rw-r--r-- 1 runner runner 11959 Dec 16 14:10 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh
+archivos en assets:
+total 190888
+-rw-r--r-- 1 runner runner        96 Dec 16 14:26 arranque.conf
+-rw-r--r-- 1 runner runner 178257920 Dec 16 14:26 base.qcow2
+-rw-r--r-- 1 runner runner   8710605 Dec 16 14:26 initramfs-virt
+drwxr-xr-x 2 runner runner      4096 Dec 16 14:27 modelo
+-rw-r--r-- 1 runner runner   8483328 Dec 16 14:26 vmlinuz-virt
+
+## Salida completa del script
+== comprobaciones previas ==
+pwd: /home/runner/work/ia-local/ia-local
+script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 11959 Dec 16 14:10 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+tope global: 840s
+assets: /home/runner/work/ia-local/ia-local/final/android/assets
+total 190888
+-rw-r--r-- 1 runner runner        96 Dec 16 14:26 arranque.conf
+-rw-r--r-- 1 runner runner 178257920 Dec 16 14:26 base.qcow2
+-rw-r--r-- 1 runner runner   8710605 Dec 16 14:26 initramfs-virt
+drwxr-xr-x 2 runner runner      4096 Dec 16 14:27 modelo
+-rw-r--r-- 1 runner runner   8483328 Dec 16 14:26 vmlinuz-virt
+== cómo se va a arrancar ==
+ROOT_DEV=/dev/vda ROOT_FSTYPE=ext4
+línea de kernel: console=ttyAMA0 root=/dev/vda rootfstype=ext4 rootflags=rw modules=virtio_blk,ext4 api_token=prueba1797431285 quiet
+# cómo arrancar el disco que viene en assets/
+ROOT_DEV=/dev/vda
+ROOT_FSTYPE=ext4
+PARTICIONES=0
+--- qemu-img info del disco ---
+image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+== arrancando el invitado ==
+--- copia del disco ---
+image: /tmp/tmp.G6nRAcsGMl/disco.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+esperando la API de control en 127.0.0.1:17080 (presupuesto 300s)
+control arriba a los 43s
+{"status":"ok","agent":"stopped","agentPort":8642,"script":true}
+versión: {"stdout":"Hermes Agent v0.21.3 (2026.9.14)\nPython 3.11.14\n","stderr":"","exitCode":0,"timedOut":false}
+== apuntando Hermes al modelo del teléfono ==
+{"ok":true,"env":[],"settings":["model.provider","model.base_url","model.default","model.api_key","model.context_length"],"restartRequired":true}
+== arrancando el agente ==
+{"ok":true,"started":false,"portOpen":true}
+esperando el puerto del agente en 127.0.0.1:18642 (presupuesto 300s)
+agente arriba a los 128s
+== intento 1 de 3: preguntándole a Hermes (hasta 300s) ==
+----- respuesta cruda (intento 1) -----
+
+
+---------------------------------------------
+intento 1: la respuesta no trae la palabra esperada (cuatro)
+== intento 2 de 3: preguntándole a Hermes (hasta 300s) ==
+----- respuesta cruda (intento 2) -----
+
+
+---------------------------------------------
+intento 2: la respuesta no trae la palabra esperada (cuatro)
+== intento 3 de 3: preguntándole a Hermes (hasta 101s) ==
+----- respuesta cruda (intento 3) -----
+
+
+---------------------------------------------
+intento 3: la respuesta no trae la palabra esperada (cuatro)
+Terminated                 curl -s -m 30 -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$CTRL/agent/log?lines=60" > "$AGLOG" 2>&1
+
+## Compilación y firma
+paso de la llave: skipped
+paso del entorno: success
+paso de compilar: skipped
+paso de publicar: skipped
+
+(no hubo compilación)
+
+(no hubo paso de llave)

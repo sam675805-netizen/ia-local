@@ -1,1 +1,0 @@
-{"id": "chatcmpl-2dd629ae5f4e45c589046a5794f16", "object": "chat.completion", "created": 1797428713, "model": "local", "choices": [{"index": 0, "message": {"role": "assistant", "content": "Di quien soy."}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 9888, "completion_tokens": 97, "total_tokens": 9985}}
