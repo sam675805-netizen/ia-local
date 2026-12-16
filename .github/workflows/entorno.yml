@@ -1,0 +1,98 @@
+name: APK Entorno Linux
+
+# Workflow aparte: no toca apk.yml (el del modelo con transformers.js) ni
+# picoclaw.yml (el de PicoClaw). Tags propios "entorno-*" y asset propio.
+#   apk.yml        -> tags v*       -> MundoCubosIA.apk
+#   picoclaw.yml   -> tags picoclaw-* -> MundoCubosPicoClaw.apk
+#   entorno.yml    -> tags entorno-*  -> EntornoLinux.apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Nombre del release (por ejemplo entorno-1)"
+        required: false
+        default: "entorno-1"
+  push:
+    tags: ["entorno-*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: entorno-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Espacio libre al empezar
+        run: df -h /
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Herramientas del sistema (mke2fs para el disco del invitado)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq e2fsprogs cpio
+          mke2fs -V | head -1
+
+      - name: Llave de firma
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "Falta el secreto KEYSTORE_B64 (la llave .jks en base64)."; exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/firma.jks"
+          ls -l "$RUNNER_TEMP/firma.jks"
+
+      - name: Traer QEMU, kernel y armar el disco del invitado
+        run: |
+          cd entorno/android
+          chmod +x traer-entorno.sh
+          ./traer-entorno.sh
+
+      - name: Compilar y firmar
+        env:
+          FIRMA: ${{ runner.temp }}/firma.jks
+          FIRMA_PASS: ${{ secrets.KEYSTORE_PASS }}
+          FIRMA_ALIAS: ${{ secrets.KEYSTORE_ALIAS || 'mundocubos' }}
+          VERSION_NAME: ${{ inputs.version || '1.0-entorno' }}
+        run: |
+          cd entorno/android
+          chmod +x build.sh
+          ./build.sh "$GITHUB_WORKSPACE/EntornoLinux.apk"
+
+      - name: Comprobar el resultado
+        run: |
+          ls -l EntornoLinux.apk
+          sha256sum EntornoLinux.apk | tee SHA256.txt
+          df -h /
+
+      - name: Publicar como release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version || github.ref_name }}
+          name: "Entorno Linux en el teléfono — ${{ inputs.version || github.ref_name }}"
+          body: |
+            Prueba de que un Linux de verdad arranca dentro de la app, sin root y sin
+            Termux: QEMU levanta un Alpine con Python en el propio teléfono.
+
+            **Todavía no trae agente.** Lo que se prueba es el arranque: la pantalla
+            muestra en qué paso va y, si algo se atora, deja el registro a la vista.
+
+            La primera vez tarda entre 15 y 30 segundos descomprimiendo el disco del
+            sistema. Es normal que se quede un rato en un paso; no está colgada.
+
+            Si se atora, manda captura del registro completo.
+          files: |
+            EntornoLinux.apk
+            SHA256.txt
