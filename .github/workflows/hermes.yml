@@ -98,11 +98,11 @@ jobs:
           curl -sSfL -o /tmp/modelo.gguf \
             "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf"
           echo "sha256 del modelo de prueba: $(sha256sum /tmp/modelo.gguf | cut -d' ' -f1)"
-          # Para preguntar "Di en una sola frase quién eres" no hace falta una ventana
-          # enorme: 8192 alcanza y no se come la memoria del runner. (Hermes solo
-          # necesita que la configuración DECLARE 64k; el servidor puede ser menor.)
+          # 16.384 y no menos: Hermes manda ~9.900 tokens por petición (casi todo su
+          # prompt de sistema y sus herramientas), así que con 8.192 no cabe nunca
+          # (corrida 17). 16.384 deja margen y no se come la memoria del runner.
           nohup /tmp/llama/build/bin/llama-server --model /tmp/modelo.gguf --host 0.0.0.0 \
-            --port 8765 --ctx-size 8192 --threads 4 > /tmp/modelo.log 2>&1 &
+            --port 8765 --ctx-size 16384 --threads 4 > /tmp/modelo.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -s -m 3 http://127.0.0.1:8765/v1/models >/dev/null 2>&1; then echo "modelo de prueba arriba"; break; fi
             sleep 2
@@ -415,4 +415,5 @@ jobs:
           echo "La prueba o la compilación no pasaron: no se publica nada."
           echo "El detalle quedó en prueba-hermes.txt, en la raíz del repo."
           exit 1
+
 
