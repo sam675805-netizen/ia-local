@@ -130,7 +130,13 @@ En el teléfono la app elige 32.768 / 16.384 / 8.192 según la RAM libre que ve
 (>4,5 GB, >2,6 GB, menos) y lo apunta en el registro. En el runner de la prueba
 sí se usa 65.536 de verdad.
 
-## 15. Sin su APK de ejemplo ni su imagen publicada
+## 15. Informe compartible desde la app
+Un proveedor propio (`InformeProvider`, sin dependencias externas) deja compartir
+un solo archivo, `informe.txt`, con lo técnico del arranque. Se puede usar aunque
+la app haya fallado, que es cuando hace falta. El token del invitado se tacha y
+la ruta de datos de la app se sustituye por `<datos-de-la-app>`.
+
+## 16. Sin su APK de ejemplo ni su imagen publicada
 No se copia nada binario del proyecto original: ni el APK `HermesLinux-1.2.3`,
 ni `base.qcow2` de su release. Solo su receta y sus scripts del invitado, que
 son MIT.

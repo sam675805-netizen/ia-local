@@ -36,6 +36,14 @@ memoria libre (32.768, 16.384 u 8.192), con el caché en q8_0 y corrimiento de
 contexto: si la charla se hace muy larga, se van los turnos más viejos en vez de
 dar error. La ventana elegida queda en el registro.
 
+## Si algo no arranca
+La pantalla dice en una frase qué está pasando ("copiando el sistema", "arrancando
+Linux", "listo") y, si falla, qué falló. Abajo hay un botón **Compartir informe**:
+arma un archivo de texto con lo técnico del arranque (versión, memoria libre,
+librerías presentes y cuáles faltan, línea de arranque, código de salida de QEMU y
+las últimas 40 líneas del registro) y lo manda por donde elijas. No lleva datos
+personales ni el token del invitado. Funciona también cuando la app falló.
+
 ## Licencias
 Botón **Licencias** dentro de la app, y el archivo `LICENSE` del repositorio.
 Incluye piezas MIT de Hermes-Android-Linux (Copyright (c) 2026 AI2TH) y Hermes

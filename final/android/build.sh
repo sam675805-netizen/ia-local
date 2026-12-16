@@ -27,7 +27,7 @@ unzip -q bt.zip; unzip -q pf.zip
 BT="$TRAB/android-14"; AJ="$TRAB/android-34/android.jar"
 echo "2/5 proyecto"
 mkdir -p proj/assets proj/java/com/mundocubos/hermes proj/res/values proj/res/mipmap-xxxhdpi proj/lib/arm64-v8a
-cp "$AQUI/MainActivity.java" proj/java/com/mundocubos/hermes/
+cp "$AQUI"/*.java proj/java/com/mundocubos/hermes/
 cp "$AQUI/AndroidManifest.xml" proj/; cp "$AQUI/strings.xml" proj/res/values/
 [ -f "$AQUI/icono/ic_launcher.png" ] && cp "$AQUI/icono/ic_launcher.png" proj/res/mipmap-xxxhdpi/
 if [ -z "$(ls -A "$LIBS" 2>/dev/null)" ]; then

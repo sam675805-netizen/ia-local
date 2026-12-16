@@ -169,6 +169,12 @@ public class MainActivity extends Activity {
         ScrollView sc = new ScrollView(this);
         sc.addView(registro);
 
+        Button informe = new Button(this);
+        informe.setText("Compartir informe");
+        informe.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { compartirInforme(); }
+        });
+
         Button lic = new Button(this);
         lic.setText("Licencias");
         lic.setOnClickListener(new View.OnClickListener() {
@@ -185,6 +191,7 @@ public class MainActivity extends Activity {
         fila2.addView(bajar, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         fila2.addView(lic, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         raiz.addView(fila2);
+        raiz.addView(informe);
         raiz.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(raiz);
     }
@@ -266,7 +273,7 @@ public class MainActivity extends Activity {
             File vm = new File(getFilesDir(), "vm");
             if (!vm.isDirectory() && !vm.mkdirs()) throw new IOException("sin carpeta vm");
 
-            paso("1. Copiando el disco del sistema (una sola vez)…");
+            paso("Copiando el sistema. Solo la primera vez.");
             File disco = new File(vm, "base.qcow2");
             copiarAsset("base.qcow2", disco, new ProgressBarCallback() {
                 public void avance(long bytes) {
@@ -286,7 +293,7 @@ public class MainActivity extends Activity {
                             + (falta / (1024L * 1024L)) + " MB libres. Libera espacio y vuelve a abrir.");
                     return;
                 }
-                paso("1b. Copiando el modelo que viene en la app (1,1 GB, una sola vez)…");
+                paso("Copiando el modelo que viene con la app. Solo la primera vez.");
                 try {
                     copiarAsset(ASSET_MODELO, incl, new ProgressBarCallback() {
                         public void avance(long bytes) {
@@ -306,35 +313,35 @@ public class MainActivity extends Activity {
                 }
             }
 
-            paso("1c. Preparando las librerías de QEMU…");
+            paso("Preparando el Linux…");
             prepararLibs();
 
-            paso("2. Arrancando Linux (QEMU)…");
+            paso("Arrancando Linux…");
             qemu = lanzarQemu(vm);
 
-            paso("3. Esperando al invitado…");
+            paso("Esperando a que Linux termine de arrancar…");
             if (!esperarPuerto(PUERTO_CONTROL, 600000)) {
-                paso("3. El invitado no abrió su API de control. Mira el registro.");
+                paso("Linux no terminó de arrancar. Pulsa Compartir informe y mándalo.");
                 volcar(new File(vm, "qemu.log"));
                 return;
             }
             log("API de control arriba en 127.0.0.1:" + PUERTO_CONTROL);
 
-            paso("4. Apuntando Hermes al modelo del teléfono…");
+            paso("Conectando Hermes con el modelo…");
             log("config: " + control("POST", "/agent/config", CONFIG_MODELO));
 
-            paso("4. Arrancando el agente dentro del invitado…");
+            paso("Arrancando Hermes…");
             log("respuesta de /agent/start: " + control("POST", "/agent/start", "{}"));
 
-            paso("5. Esperando al agente (bajo emulación tarda minutos)…");
+            paso("Esperando a Hermes. Esto tarda unos minutos.");
             if (!esperarPuerto(PUERTO_AGENTE, 900000)) {
-                paso("5. El agente no abrió su puerto. Mira el registro.");
+                paso("Hermes no terminó de arrancar. Pulsa Compartir informe y mándalo.");
                 log("estado: " + control("GET", "/agent/status", null));
                 log("log del agente: " + control("GET", "/agent/log?lines=40", null));
                 return;
             }
             listo = true;
-            paso("6. Listo. Hermes está corriendo dentro del invitado.");
+            paso("Listo. Hermes está corriendo.");
             di("Ya puedes escribirle. Si no hay modelo, descárgalo con el botón de abajo.");
 
             if (archivoModelo() == null) {
@@ -344,7 +351,7 @@ public class MainActivity extends Activity {
                 lanzarModelo(archivoModelo());
             }
         } catch (Exception e) {
-            paso("Fallo: " + e);
+            paso("Algo falló: " + e.getMessage() + ". Pulsa Compartir informe y mándalo.");
             log("excepción: " + e);
         }
     }
@@ -771,6 +778,85 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    /** Escribe el informe de diagnostico y lo comparte. Funciona tambien cuando
+     *  la app fallo: es justo cuando hace falta. No lleva nada del usuario: ni
+     *  datos, ni rutas personales, ni el token del invitado. */
+    private void compartirInforme() {
+        try {
+            StringBuilder r = new StringBuilder();
+            String version = "?";
+            try {
+                version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) { log("no pude leer la version: " + e); }
+            r.append("Informe de Hermes Local").append("\n");
+            r.append("fecha: ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+                    .format(new java.util.Date())).append("\n");
+            r.append("version de la app: ").append(version).append("\n");
+            r.append("android: ").append(android.os.Build.VERSION.RELEASE)
+                    .append(" (api ").append(android.os.Build.VERSION.SDK_INT).append(")").append("\n");
+            r.append("arquitectura: ").append(android.os.Build.SUPPORTED_ABIS.length > 0
+                    ? android.os.Build.SUPPORTED_ABIS[0] : "?").append("\n");
+
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            r.append("memoria libre: ").append(mi.availMem / (1024L * 1024L)).append(" MB");
+            if (mi.totalMem > 0) r.append(" de ").append(mi.totalMem / (1024L * 1024L)).append(" MB");
+            r.append(" (necesarios ~").append(NECESARIO_MB).append(" MB)").append("\n");
+
+            File libs = carpetaLibs();
+            String[] enDisco = libs.list();
+            r.append("librerias copiadas: ").append(enDisco == null ? 0 : enDisco.length).append("\n");
+            String[] listas = {"necesarias-qemu.txt", "necesarias-llama.txt"};
+            for (int k = 0; k < listas.length; k++) {
+                File l = new File(libs, listas[k]);
+                if (!l.isFile()) continue;
+                int total = 0, faltan = 0;
+                java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(l));
+                String linea;
+                while ((linea = br.readLine()) != null) {
+                    linea = linea.trim();
+                    if (linea.length() == 0) continue;
+                    total++;
+                    if (!new File(libs, linea).isFile()) {
+                        if (faltan == 0) r.append("faltan de ").append(listas[k]).append(":");
+                        r.append(" ").append(linea);
+                        faltan++;
+                    }
+                }
+                br.close();
+                r.append("\n").append(listas[k]).append(": ").append(total - faltan).append(" de ").append(total).append(" presentes").append("\n");
+            }
+            File mod = archivoModelo();
+            r.append("modelo: ").append(mod == null ? "ninguno" : (mod.length() / (1024L * 1024L)) + " MB").append("\n");
+            r.append("estado: ").append(estado == null ? "?" : estado.getText()).append("\n");
+            r.append("qemu: ").append(qemu == null ? "no lanzado" : "lanzado").append("\n");
+            r.append("").append("\n").append("--- registro de la app ---").append("\n");
+            String bit = bitacora.toString().replace(getFilesDir().getAbsolutePath(), "<datos-de-la-app>");
+            bit = bit.replaceAll("api_token=[^ \\n]+", "api_token=<oculto>");
+            String[] lineas = bit.split("\n");
+            int desde = Math.max(0, lineas.length - 40);
+            for (int i = desde; i < lineas.length; i++) r.append(lineas[i]).append("\n");
+
+            File f = InformeProvider.archivo(this);
+            java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+            out.write(r.toString().getBytes("UTF-8"));
+            out.close();
+
+            android.content.Intent it = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            it.setType("text/plain");
+            it.putExtra(android.content.Intent.EXTRA_STREAM, InformeProvider.uri());
+            it.putExtra(android.content.Intent.EXTRA_SUBJECT, "Informe de Hermes Local");
+            it.putExtra(android.content.Intent.EXTRA_TEXT, "Informe de arranque de Hermes Local.");
+            it.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(android.content.Intent.createChooser(it, "Compartir informe"));
+            log("informe escrito: " + f.length() + " bytes");
+        } catch (Exception e) {
+            log("no pude preparar el informe: " + e);
+            paso("No pude preparar el informe: " + e.getMessage());
+        }
+    }
 
     /** Avisos de licencia de todo lo que va dentro de la app. */
     private static final String LICENCIAS =
