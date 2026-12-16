@@ -1,10 +1,14 @@
 == comprobaciones previas ==
 pwd: /home/runner/work/ia-local/ia-local
-script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 7554 Dec 16 08:56 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 8767 Dec 16 10:59 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+tope global: 840s
 assets: /home/runner/work/ia-local/ia-local/final/android/assets
 total 190876
--rw-r--r-- 1 root root 178257920 Dec 16 09:06 base.qcow2
--rw-r--r-- 1 root root   8710605 Dec 16 09:06 initramfs-virt
--rw-r--r-- 1 root root   8483328 Dec 16 09:06 vmlinuz-virt
+-rw-r--r-- 1 root root 178257920 Dec 16 11:12 base.qcow2
+-rw-r--r-- 1 root root   8710605 Dec 16 11:12 initramfs-virt
+-rw-r--r-- 1 root root   8483328 Dec 16 11:12 vmlinuz-virt
 == arrancando el invitado ==
-esperando la API de control en 127.0.0.1:17080
+esperando la API de control en 127.0.0.1:17080 (presupuesto 300s)
+
+diagnóstico escrito en: /home/runner/work/ia-local/ia-local/prueba-hermes.txt
+exit=1 (124 = lo cortó el tope de 900s)
