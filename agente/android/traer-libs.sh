@@ -15,7 +15,7 @@ echo "1/4 PicoClaw v0.3.1 (Go, MIT) — ya viene empaquetado para Android"
 curl -sSfL --retry 3 -o pico.zip \
   "https://github.com/sipeed/picoclaw/releases/download/v0.3.1/picoclaw-android-universal.zip"
 comprobar pico.zip fdfc0dbf52af7dfa82022629c902796fb479cc62a483b86cb86d2919b8f191ee
-unzip -o -q pico.zip -d pico && unzip -o -q pico/picoapk.zip -d pico
+unzip -o -q pico.zip -d pico   # el zip ya trae arm64-v8a/libpicoclaw*.so en la raiz
 cp pico/arm64-v8a/libpicoclaw.so pico/arm64-v8a/libpicoclaw-web.so "$AQUI/libs/"
 
 echo "2/4 llama.cpp para Android (paquetes de Termux, bionic) y sus dependencias"
@@ -67,3 +67,4 @@ if faltan: sys.exit(1)
 PY
 rm -rf "$AQUI/.tmp"
 echo "listo: $(ls "$AQUI/libs" | wc -l) archivos en libs/, modelo en modelo/"
+
