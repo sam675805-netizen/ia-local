@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
     static final Modelo M_1_7 = new Modelo("qwen3-1.7b", "Qwen3 1.7B",
             "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf",
             "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
-            1107409472L, "mejor calidad; deja el teléfono al límite");
+            1107409472L, "mejor calidad; ocupa 1,1 GB y pide más memoria");
 
     static final Modelo[] MODELOS = {M_0_6, M_1_7};
 
@@ -438,7 +438,8 @@ public class MainActivity extends Activity {
                 public void onClick(android.content.DialogInterface d, int cual) { bajar(MODELOS[cual]); }
             })
             .setMessage("Se baja a la carpeta de la app y se comprueba su huella antes de usarlo. "
-                      + "Este teléfono tiene poco espacio libre: el 1.7B lo deja al límite.")
+                      + "Caben los dos: el 0.6B pesa 397 MB y el 1.7B 1,1 GB. El 1.7B contesta "
+                      + "mejor y pide más memoria mientras está cargado.")
             .setNegativeButton("Cancelar", null)
             .show();
     }

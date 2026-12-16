@@ -14,19 +14,19 @@ abrirla.
 No viene dentro del APK. En la pantalla principal hay un botón **Descargar
 modelo**:
 
-- **Qwen3 0.6B** (396,7 MB) — el recomendado. Es el que deja aire en el teléfono.
-- **Qwen3 1.7B** (1,1 GB) — contesta mejor, pero con ~2 GB libres en el teléfono
-  queda al límite. Si lo eliges, la app avisa antes de bajarlo.
+- **Qwen3 0.6B** (396,7 MB) — el más liviano y el que arranca más rápido.
+- **Qwen3 1.7B** (1,1 GB) — contesta mejor. Pide más memoria mientras está
+  cargado, así que en un teléfono con poca RAM libre conviene el 0.6B.
 
 La descarga se comprueba con sha256; si no coincide, el archivo se borra y no se
 usa. Se puede cortar y reanudar.
 
 ## Números medidos
 - APK: ver `SHA256.txt` del release.
-- Disco del invitado: 176 MB comprimido, crece con el uso (qcow2).
-- Modelo 0.6B: 396.705.472 bytes.
-- Total en el teléfono con el 0.6B: ~830 MB. Con el 1.7B pasa de 1,5 GB, así que
-  en el teléfono de Sam (1,96 GB libres) usa el 0.6B.
+- Disco del invitado: ~176 MB, crece con el uso (qcow2).
+- Modelo 0.6B: 396.705.472 bytes. Modelo 1.7B: 1.107.409.472 bytes.
+- Total instalado: ~840 MB con el 0.6B, ~1,5 GB con el 1.7B. Con 23 GB libres
+  en el teléfono caben los dos.
 
 ## Licencias
 Botón **Licencias** dentro de la app, y el archivo `LICENSE` del repositorio.

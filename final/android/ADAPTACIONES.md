@@ -25,10 +25,10 @@ el teléfono al primer arranque. Se copia tal cual al almacenamiento interno.
 
 ## 3. Modelo fuera del APK
 Su APK lleva el invitado ya armado; nosotros dejamos el modelo de lenguaje
-fuera. La app baja `Qwen3-0.6B-Q4_K_M.gguf` (396.705.472 bytes) a su carpeta
-privada, comprueba el sha256 y solo entonces lo usa. `Qwen3-1.7B-Q4_K_M`
-(1.107.409.472 bytes) queda como opción, con aviso, porque con 8 GB de RAM y
-~2 GB libres deja el teléfono al límite.
+fuera. La app baja `Qwen3-0.6B-Q4_K_M.gguf` (396.705.472 bytes) o
+`Qwen3-1.7B-Q4_K_M.gguf` (1.107.409.472 bytes) a su carpeta privada, comprueba
+el sha256 y solo entonces lo usa. Las dos opciones se ofrecen de igual a igual;
+el 1.7B pide más memoria mientras está cargado.
 
 ## 4. El modelo lo sirve el teléfono, no el invitado
 `llama-server` (llama.cpp) corre como proceso nativo en Android en
