@@ -1,6 +1,6 @@
 KEYSTORE_B64 configurado: si
 KEYSTORE_PASS configurado: si
--rw-r--r-- 1 runner runner 2688 Dec 16 21:49 /home/runner/work/_temp/firma.jks
+-rw-r--r-- 1 runner runner 2688 Dec 16 23:42 /home/runner/work/_temp/firma.jks
 Keystore type: PKCS12
 Keystore provider: SUN
 
