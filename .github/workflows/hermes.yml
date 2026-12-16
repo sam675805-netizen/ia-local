@@ -1,0 +1,167 @@
+name: APK Hermes
+
+# Quinto workflow, independiente de los otros cuatro:
+#   apk.yml, picoclaw.yml, entorno.yml, entorno-completo.yml, hermes.yml
+# Tags propios "hermes-*", asset propio "MundoCubosHermes.apk".
+# Publica SOLO si la prueba de Hermes contesta una frase de verdad.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Nombre del release (por ejemplo hermes-1)"
+        required: false
+        default: "hermes-1"
+  push:
+    tags: ["hermes-*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hermes-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Espacio libre al empezar
+        run: df -h /
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: QEMU de usuario y de sistema, binfmt y herramientas
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-arm qemu-utils e2fsprogs cpio \
+            binfmt-support cmake build-essential
+          # qemu-user-static ya no tiene candidato en Ubuntu 24.04. Mismo respaldo
+          # que en entorno-completo: primero el binario que deje el runner, y si no,
+          # qemu-user-binfmt, que trae los binarios y registra binfmt.
+          if [ ! -x /usr/bin/qemu-aarch64-static ]; then
+            for c in /usr/libexec/qemu-binfmt/aarch64-binfmt-P /usr/libexec/qemu-binfmt/aarch64-binfmt-P-x; do
+              if [ -x "$c" ]; then sudo cp "$c" /usr/bin/qemu-aarch64-static; echo "copiado desde $c"; break; fi
+            done
+          fi
+          if [ ! -x /usr/bin/qemu-aarch64-static ]; then
+            sudo apt-get install -y -qq qemu-user-binfmt || true
+            for c in /usr/libexec/qemu-binfmt/aarch64-binfmt-P /usr/libexec/qemu-binfmt/aarch64-binfmt-P-x /usr/bin/qemu-aarch64; do
+              if [ -x "$c" ]; then sudo cp "$c" /usr/bin/qemu-aarch64-static; echo "copiado desde $c"; break; fi
+            done
+          fi
+          sudo update-binfmts --enable qemu-aarch64 || true
+          ls -l /proc/sys/fs/binfmt_misc/qemu-aarch64 || echo "(binfmt qemu-aarch64 no registrado)"
+          ls -l /usr/bin/qemu-aarch64-static
+          /usr/bin/qemu-aarch64-static --version
+          qemu-system-aarch64 --version | head -1
+          qemu-img --version | head -1
+
+      - name: Modelo para la prueba (llama.cpp nativo + Qwen3 0.6B)
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama
+          cmake -S /tmp/llama -B /tmp/llama/build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF >/dev/null
+          cmake --build /tmp/llama/build -j"$(nproc)" --target llama-server >/dev/null
+          curl -sSfL -o /tmp/modelo.gguf \
+            "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf"
+          echo "sha256 del modelo de prueba: $(sha256sum /tmp/modelo.gguf | cut -d' ' -f1)"
+          nohup /tmp/llama/build/bin/llama-server --model /tmp/modelo.gguf --host 0.0.0.0 \
+            --port 8765 --ctx-size 2048 -t 4 > /tmp/modelo.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -s http://127.0.0.1:8765/v1/models >/dev/null 2>&1; then echo "modelo de prueba arriba"; break; fi
+            sleep 2
+          done
+
+      - name: Construir el disco del invitado con Hermes dentro
+        env:
+          HERMES_ANDROID_COMMIT: main
+        run: |
+          cd final/android
+          chmod +x traer-entorno.sh traer-modelo.sh prueba-hermes.sh
+          sudo -E ./traer-entorno.sh
+          ./traer-modelo.sh
+
+      - name: Prueba de punta a punta (Hermes tiene que contestar)
+        run: |
+          cd final/android
+          sudo ./prueba-hermes.sh "$PWD/assets" "http://10.0.2.2:8765/v1"
+
+      - name: Guardar la salida de la prueba
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prueba-hermes
+          path: |
+            prueba-hermes.txt
+            final/android/LICENSE-romeomile-Hermes-Android-Linux.txt
+          if-no-files-found: warn
+
+      - name: Llave de firma
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "Falta KEYSTORE_B64"; exit 1; fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/firma.jks"
+
+      - name: Compilar y firmar
+        env:
+          FIRMA: ${{ runner.temp }}/firma.jks
+          FIRMA_PASS: ${{ secrets.KEYSTORE_PASS }}
+          FIRMA_ALIAS: ${{ secrets.KEYSTORE_ALIAS || 'mundocubos' }}
+          VERSION_NAME: ${{ inputs.version || '1.0-hermes' }}
+        run: |
+          cd final/android
+          chmod +x build.sh
+          ./build.sh "$GITHUB_WORKSPACE/MundoCubosHermes.apk"
+
+      - name: "Comprobar tamaño (regla: el total en el teléfono no pasa de 900 MB)"
+        run: |
+          ls -l MundoCubosHermes.apk
+          APK=$(stat -c%s MundoCubosHermes.apk)
+          DISCO=$(stat -c%s final/android/assets/base.qcow2)
+          LIBS=$(du -sb final/android/libs | cut -f1)
+          MODELO=396705472   # Qwen3 0.6B, el recomendado
+          TOTAL=$((APK + LIBS + DISCO + MODELO))
+          echo "APK: $APK bytes"
+          echo "disco del invitado: $DISCO bytes"
+          echo "librerias que se extraen al instalar: $LIBS bytes"
+          echo "modelo 0.6B: $MODELO bytes"
+          echo "TOTAL estimado en el telefono: $TOTAL bytes ($((TOTAL/1048576)) MB)"
+          if [ "$TOTAL" -gt 943718400 ]; then
+            echo "Se pasa de 900 MB: no se publica. Avisar a Sam."
+            exit 1
+          fi
+          if [ "$TOTAL" -gt 838860800 ]; then
+            echo "AVISO: queda poco aire (mas de 800 MB). Decirselo a Sam."
+          fi
+          sha256sum MundoCubosHermes.apk | tee SHA256.txt
+          df -h /
+
+      - name: Publicar como release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version || github.ref_name }}
+          name: "Hermes en el teléfono — ${{ inputs.version || github.ref_name }}"
+          body: |
+            App Android con Hermes corriendo dentro de un Linux (QEMU) en el propio
+            teléfono. Sin root, sin Termux, sin cuentas y sin internet para arrancar.
+
+            Trae Hermes ya instalado en el disco del invitado. El modelo de lenguaje
+            NO viene dentro: se baja desde la app (Qwen3 0.6B, 396,7 MB) y se
+            comprueba su sha256 antes de usarlo. Opcional Qwen3 1.7B (1,1 GB), con el
+            aviso de que deja el teléfono al límite.
+
+            Incluye componentes de romeomile/Hermes-Android-Linux (MIT, Copyright (c)
+            2026 AI2TH); el aviso completo está en la sección de licencias de la app y
+            en el archivo LICENSE del repositorio. Hermes Agent es de Nous Research,
+            sin modificaciones.
+          files: |
+            MundoCubosHermes.apk
+            SHA256.txt
