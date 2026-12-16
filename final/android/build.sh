@@ -41,12 +41,17 @@ for f in base.qcow2 vmlinuz-virt initramfs-virt; do
   cp "$AQUI/assets/$f" proj/assets/
 done
 if [ -f "$AQUI/assets/arranque.conf" ]; then cp "$AQUI/assets/arranque.conf" proj/assets/; fi
+if [ -d "$AQUI/assets/modelo" ]; then
+  mkdir -p proj/assets/modelo
+  cp "$AQUI/assets/modelo"/*.gguf proj/assets/modelo/ || { echo "no pude copiar el modelo"; exit 1; }
+  echo "   modelo incluido: $(du -h proj/assets/modelo/*.gguf | tail -1)"
+fi
 echo "   disco: $(stat -c%s proj/assets/base.qcow2) bytes"
 echo "   kernel: $(stat -c%s proj/assets/vmlinuz-virt) | initramfs: $(stat -c%s proj/assets/initramfs-virt)"
 echo "3/5 enlazar (qcow2 sin recomprimir: se copia tal cual)"
 mkdir -p gen clases dex
 "$BT/aapt2" compile --dir proj/res -o res.zip
-"$BT/aapt2" link -o base.apk -I "$AJ" --manifest proj/AndroidManifest.xml -A proj/assets -0 qcow2 \
+"$BT/aapt2" link -o base.apk -I "$AJ" --manifest proj/AndroidManifest.xml -A proj/assets -0 qcow2 -0 gguf \
   --java gen --min-sdk-version 26 --target-sdk-version 34 \
   --version-code "${VERSION_CODE:-1}" --version-name "${VERSION_NAME:-1.0-hermes}" res.zip
 "$BT/zipalign" -f -p 4 base.apk alineado.apk

@@ -174,7 +174,7 @@ cp "$ASSETS/base.qcow2" "$TRAB/disco.qcow2" || { MOTIVO="no se pudo copiar el di
 echo "--- copia del disco ---"
 qemu-img info "$TRAB/disco.qcow2" 2>&1 | head -12
 
-qemu-system-aarch64 -M virt -cpu max -m 1536 -smp 4 \
+qemu-system-aarch64 -M virt -cpu max -m 1024 -smp 4 \
   -drive if=none,file="$TRAB/disco.qcow2",id=base,format=qcow2 -device virtio-blk-device,drive=base \
   -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:$CTRL-:7080,hostfwd=tcp:127.0.0.1:$AGENTE-:8642" \
   -device virtio-net-device,netdev=net0 \

@@ -3,7 +3,7 @@
 # se baja desde la app.
 set -e
 AQUI="$(cd "$(dirname "$0")" && pwd)"; TRAB="$(mktemp -d)"; trap 'rm -rf "$TRAB"' EXIT
-mkdir -p "$AQUI/libs"; cd "$TRAB"
+mkdir -p "$AQUI/libs" "$AQUI/assets/modelo"; cd "$TRAB"
 comprobar() { R=$(sha256sum "$1" | cut -d' ' -f1); [ "$R" = "$2" ] || { echo "sha256 distinto en $1"; exit 1; }; }
 B=https://packages.termux.dev/apt/termux-main/pool/main
 curl -sSfL --retry 3 -o llama.deb  "$B/l/llama-cpp/llama-cpp_1.1.1-4_aarch64.deb"
@@ -25,3 +25,13 @@ cp x_libcxx/$U/lib/libc++_shared.so "$AQUI/libs/"
 cp x_spawn/$U/lib/libandroid-spawn.so "$AQUI/libs/"
 chmod +x "$AQUI/libs"/*.so
 echo "librerías para el modelo: $(ls "$AQUI/libs" | wc -l) archivos en total"
+
+# El modelo va DENTRO del APK: se baja aquí, se comprueba su huella y se deja en
+# assets/modelo/. La app lo copia a su carpeta la primera vez; no descarga nada.
+echo "modelo Qwen3 1.7B para meter en el APK"
+curl -sSfL --retry 3 -o qwen3-1.7b.gguf \
+  "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf"
+comprobar qwen3-1.7b.gguf b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897
+[ "$(stat -c%s qwen3-1.7b.gguf)" = "1107409472" ] || { echo "el modelo no tiene el tamaño esperado"; exit 1; }
+cp qwen3-1.7b.gguf "$AQUI/assets/modelo/qwen3-1.7b.gguf"
+echo "   modelo incluido: $(stat -c%s "$AQUI/assets/modelo/qwen3-1.7b.gguf") bytes"

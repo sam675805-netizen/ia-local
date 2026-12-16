@@ -59,8 +59,10 @@ queda expuesto a la red local.
 solo para el registro de diagnóstico.
 
 ## 9. Memoria y núcleos
-`-m 1536 -smp 4`, por debajo de lo que pide el teléfono para no matar la app por
-falta de memoria con el modelo cargado.
+`-m 1024 -smp 4`. El invitado va con 1 GB porque el modelo de 1,7B vive fuera de
+el, en el proceso de la app, y con 1,5 GB el conjunto no cabia en un telefono de
+8 GB. La prueba del runner usa el mismo valor, asi que lo que se prueba es lo
+que se publica.
 
 ## 10. Prueba en el runner
 Agregamos `prueba-hermes.sh`: arranca el invitado con QEMU (TCG, sin KVM),

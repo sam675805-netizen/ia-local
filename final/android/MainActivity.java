@@ -75,17 +75,22 @@ public class MainActivity extends Activity {
         String peso() { return String.format("%.2f GB", bytes / 1e9); }
     }
 
-    static final Modelo M_0_6 = new Modelo("qwen3-0.6b", "Qwen3 0.6B",
-            "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf",
-            "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
-            396705472L, "el más liviano; contesta corto");
-
+    /** El modelo que ya viene dentro del APK: no se descarga nada al abrirlo. */
     static final Modelo M_1_7 = new Modelo("qwen3-1.7b", "Qwen3 1.7B",
             "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf",
             "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
-            1107409472L, "mejor calidad; 1,1 GB y pide ~1,3 GB de RAM al usarlo");
+            1107409472L, "ya viene en la app");
 
-    static final Modelo[] MODELOS = {M_0_6, M_1_7};
+    /** Opcion secundaria, solo si se quiere una que pese menos. */
+    static final Modelo M_0_6 = new Modelo("qwen3-0.6b", "Qwen3 0.6B",
+            "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf",
+            "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+            396705472L, "opcional, 397 MB; el mas liviano");
+
+    static final Modelo[] MODELOS = {M_1_7, M_0_6};
+
+    /** Ruta del modelo dentro de los assets del APK. */
+    static final String ASSET_MODELO = "modelo/qwen3-1.7b.gguf";
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView estado, respuesta, registro, chat;
@@ -225,6 +230,20 @@ public class MainActivity extends Activity {
             copiarAsset("vmlinuz-virt", new File(vm, "vmlinuz-virt"), null);
             copiarAsset("initramfs-virt", new File(vm, "initramfs-virt"), null);
 
+            File incl = new File(carpetaModelos(), "qwen3-1.7b.gguf");
+            if (!incl.isFile() || incl.length() != M_1_7.bytes) {
+                paso("1b. Copiando el modelo que viene en la app (1,1 GB, una sola vez)…");
+                copiarAsset(ASSET_MODELO, incl, new ProgressBarCallback() {
+                    public void avance(long bytes) {
+                        pct((int) (bytes * 100 / 1107409472L));
+                    }
+                });
+                if (incl.length() != M_1_7.bytes) {
+                    paso("El modelo copiado no quedo completo. Vuelve a abrir la app.");
+                    return;
+                }
+            }
+
             paso("2. Arrancando Linux (QEMU)…");
             qemu = lanzarQemu(vm);
 
@@ -321,7 +340,7 @@ public class MainActivity extends Activity {
         cmd.add(bin.getAbsolutePath());
         cmd.add("-M"); cmd.add("virt");
         cmd.add("-cpu"); cmd.add("max");
-        cmd.add("-m"); cmd.add("1536");
+        cmd.add("-m"); cmd.add("1024");
         cmd.add("-smp"); cmd.add("4");
         cmd.add("-kernel"); cmd.add(new File(vm, "vmlinuz-virt").getAbsolutePath());
         cmd.add("-initrd"); cmd.add(new File(vm, "initramfs-virt").getAbsolutePath());
@@ -457,21 +476,29 @@ public class MainActivity extends Activity {
     private void elegirModelo() {
         String[] nombres = new String[MODELOS.length];
         for (int i = 0; i < MODELOS.length; i++) {
-            nombres[i] = MODELOS[i].nombre + " · " + MODELOS[i].peso() + " — " + MODELOS[i].nota;
+            File ya = new File(carpetaModelos(), MODELOS[i].id + ".gguf");
+            String estado = (ya.isFile() && ya.length() == MODELOS[i].bytes) ? "descargado" : "por descargar";
+            nombres[i] = MODELOS[i].nombre + " · " + MODELOS[i].peso() + " — " + estado;
         }
         new android.app.AlertDialog.Builder(this)
             .setTitle("Modelo a descargar")
             .setItems(nombres, new android.content.DialogInterface.OnClickListener() {
                 public void onClick(android.content.DialogInterface d, int cual) { bajar(MODELOS[cual]); }
             })
-            .setMessage("Se baja a la carpeta de la app y se comprueba su huella antes de usarlo. "
-                      + "Caben los dos: el 0.6B pesa 397 MB y el 1.7B 1,1 GB. El 1.7B contesta "
-                      + "mejor y pide más memoria mientras está cargado.")
+            .setMessage("El 1.7B ya viene dentro de la app: se copia la primera vez y no se "
+                      + "descarga nada. El 0.6B es opcional (397 MB) por si se quiere algo mas "
+                      + "liviano. Cualquier descarga se comprueba con su huella antes de usarse.")
             .setNegativeButton("Cancelar", null)
             .show();
     }
 
     private void bajar(final Modelo m) {
+        File ya = new File(carpetaModelos(), m.id + ".gguf");
+        if (ya.isFile() && ya.length() == m.bytes) {
+            paso("Ese modelo ya esta en la app.");
+            lanzarModelo(ya);
+            return;
+        }
         new Thread(new Runnable() {
             public void run() {
                 File destino = new File(carpetaModelos(), m.id + ".gguf");
@@ -547,7 +574,7 @@ public class MainActivity extends Activity {
      *  (3,5 GiB con q8_0), imposible aquí. Se elige la ventana más grande que
      *  quepa dejando aire para el invitado, que ya se lleva 1,5 GB.
      */
-    private int ventanaSegunRam() {
+    private int ventanaSegunRam(long pesoBytes) {
         long libreMb = 0;
         try {
             android.app.ActivityManager am =
@@ -558,20 +585,24 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             log("no pude leer la memoria libre: " + e);
         }
-        // KV q8_0 = 56 KiB por token; se reserva ~700 MB para el resto del sistema.
+        // KV q8_0 = 60 KiB por token. Lo que quede despues de cargar los pesos es
+        // lo que se puede gastar en cache, dejando ~400 MB de aire.
+        long pesoMb = pesoBytes / (1024L * 1024L);
+        long paraKv = libreMb - pesoMb - 400;
         int ctx;
-        if (libreMb > 4500) ctx = 32768;
-        else if (libreMb > 2600) ctx = 16384;
-        else ctx = 8192;
-        log("memoria libre: " + libreMb + " MB -> ventana " + ctx
-                + " (KV q8_0 ~" + (ctx * 56L / 1024L) + " MB)");
+        if (paraKv > 3800) ctx = 32768;
+        else if (paraKv > 1900) ctx = 16384;
+        else if (paraKv > 900) ctx = 8192;
+        else ctx = 4096;
+        log("memoria libre: " + libreMb + " MB, modelo: " + pesoMb + " MB -> ventana " + ctx
+                + " (KV q8_0 ~" + (ctx * 60L / 1024L) + " MB)");
         return ctx;
     }
 
     private void lanzarModelo(File mod) {
         try {
             File bin = new File(getApplicationInfo().nativeLibraryDir, "libllama-server.so");
-            int ctx = ventanaSegunRam();
+            int ctx = ventanaSegunRam(mod.length());
             ProcessBuilder pb = new ProcessBuilder(bin.getAbsolutePath(),
                     "--model", mod.getAbsolutePath(),
                     "--host", "127.0.0.1", "--port", String.valueOf(PUERTO_MODELO),
