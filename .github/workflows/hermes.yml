@@ -5,16 +5,21 @@ name: APK Hermes
 # Tags propios "hermes-*", asset propio "HermesLocal.apk".
 #
 # Publica SOLO si Hermes contesta una frase de verdad.
-# Además deja el diagnóstico escrito en el repo (prueba-hermes.txt), porque quien
-# publica no puede leer los logs de los pasos ni los artifacts de GitHub.
+# Todo lo que sirve para diagnosticar se escribe en archivos de texto del repo
+# (prueba-hermes.txt, compilacion.txt), porque quien publica no puede leer los
+# logs de los pasos ni los artifacts de GitHub.
+#
+# Secretos: los MISMOS nombres que entorno.yml (KEYSTORE_B64, KEYSTORE_PASS,
+# KEYSTORE_ALIAS). No hay ningún archivo que venga de fuera del runner: build.sh
+# se baja sus propias herramientas (build-tools, platform, ecj).
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Nombre del release (por ejemplo hermes-2)"
+        description: "Nombre del release (por ejemplo hermes-4)"
         required: false
-        default: "hermes-2"
+        default: "hermes-4"
   push:
     tags: ["hermes-*"]
 
@@ -45,7 +50,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-system-arm qemu-utils \
-            e2fsprogs cpio binfmt-support cmake build-essential binutils unzip
+            e2fsprogs cpio binfmt-support cmake build-essential binutils unzip zip curl
           if [ ! -x /usr/bin/qemu-aarch64-static ]; then
             for c in /usr/libexec/qemu-binfmt/aarch64-binfmt-P /usr/libexec/qemu-binfmt/aarch64-binfmt-P-x; do
               if [ -x "$c" ]; then sudo cp "$c" /usr/bin/qemu-aarch64-static; echo "copiado desde $c"; break; fi
@@ -60,9 +65,10 @@ jobs:
           sudo update-binfmts --enable qemu-aarch64 || true
           ls -l /proc/sys/fs/binfmt_misc/qemu-aarch64 || echo "(binfmt qemu-aarch64 no registrado)"
           /usr/bin/qemu-aarch64-static --version
-          ls -l /proc/sys/fs/binfmt_misc/qemu-aarch64 || true
           qemu-system-aarch64 --version | head -1
           qemu-img --version | head -1
+          java -version 2>&1 | head -2
+          command -v unzip curl zip mktemp
 
       - name: Modelo para la prueba (llama.cpp nativo + Qwen3 0.6B)
         run: |
@@ -77,7 +83,7 @@ jobs:
           nohup /tmp/llama/build/bin/llama-server --model /tmp/modelo.gguf --host 0.0.0.0 \
             --port 8765 --ctx-size 65536 --threads 4 > /tmp/modelo.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -s http://127.0.0.1:8765/v1/models >/dev/null 2>&1; then echo "modelo de prueba arriba"; break; fi
+            if curl -s -m 3 http://127.0.0.1:8765/v1/models >/dev/null 2>&1; then echo "modelo de prueba arriba"; break; fi
             sleep 2
           done
 
@@ -121,83 +127,65 @@ jobs:
           pkill -f qemu-system-aarch64 2>/dev/null || true
           exit $COD
 
-      - name: Guardar el diagnóstico en el repo
-        if: always()
-        run: |
-          set +e
-          if [ ! -s prueba-hermes.txt ]; then
-            {
-              echo "# Prueba de Hermes"
-              echo
-              echo "fecha: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-              echo "resultado: FALLÓ antes de que el script escribiera su diagnóstico"
-              echo "resultado del paso de prueba: ${{ steps.prueba.outcome }}"
-              echo "código de salida de la prueba: $(grep -o 'exit=[0-9]*' prueba-salida.txt 2>/dev/null | tail -1)"
-              echo "resultado de la construcción del disco: ${{ steps.entorno.outcome }}"
-              echo
-              echo "## Últimas 120 líneas de la prueba"
-              tail -120 prueba-salida.txt 2>/dev/null || echo "(no hubo salida de la prueba)"
-              echo
-              echo "## Últimas 60 líneas de la construcción del disco"
-              tail -60 construccion.txt 2>/dev/null || echo "(no hubo construcción)"
-            } > prueba-hermes.txt
-          fi
-          echo "----- prueba-hermes.txt -----"
-          head -80 prueba-hermes.txt
-          echo "-----------------------------"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f prueba-hermes.txt prueba-hermes-respuesta.txt prueba-hermes-agente.log \
-            prueba-hermes-version.txt prueba-salida.txt construccion.txt \
-            final/android/imagen-info.txt final/android/assets/arranque.conf 2>/dev/null
-          git commit -m "prueba de Hermes: $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "nada nuevo que guardar"
-          # Se intenta la rama normal; si no entra (por ejemplo cuando la corrida
-          # viene de un tag), queda en una rama propia, que también se puede leer.
-          if git push origin HEAD:main; then
-            echo "diagnóstico guardado en main"
-          elif git push origin HEAD:master; then
-            echo "diagnóstico guardado en master"
-          elif git push -f origin HEAD:refs/heads/diagnostico-hermes; then
-            echo "diagnóstico guardado en la rama diagnostico-hermes"
-          else
-            echo "NO se pudo subir el diagnóstico al repo"
-          fi
-          git log --oneline -3
-
-      - name: Guardar también como artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: prueba-hermes
-          path: |
-            prueba-hermes.txt
-            prueba-hermes-respuesta.txt
-            prueba-hermes-agente.log
-            prueba-hermes-version.txt
-            prueba-salida.txt
-          if-no-files-found: warn
-
       - name: Llave de firma
+        id: llave
         if: steps.prueba.outcome == 'success'
+        continue-on-error: true
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          FIRMA_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
-          if [ -z "$KEYSTORE_B64" ]; then echo "Falta KEYSTORE_B64"; exit 1; fi
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/firma.jks"
+          set +e
+          {
+            echo "KEYSTORE_B64 configurado: $([ -n "$KEYSTORE_B64" ] && echo si || echo NO)"
+            echo "KEYSTORE_PASS configurado: $([ -n "$FIRMA_PASS" ] && echo si || echo NO)"
+            if [ -z "$KEYSTORE_B64" ]; then echo "Falta el secreto KEYSTORE_B64"; exit 1; fi
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/firma.jks" || exit 1
+            ls -l "$RUNNER_TEMP/firma.jks"
+            keytool -list -keystore "$RUNNER_TEMP/firma.jks" -storepass "$FIRMA_PASS" 2>&1 | head -8
+          } > "$GITHUB_WORKSPACE/firma.txt" 2>&1
+          sed -i -E 's/(pass:)[^ "]*/\1OCULTA/g' "$GITHUB_WORKSPACE/firma.txt"
+          cat "$GITHUB_WORKSPACE/firma.txt"
 
       - name: Compilar y firmar
+        id: compilar
         if: steps.prueba.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 30
         env:
           FIRMA: ${{ runner.temp }}/firma.jks
           FIRMA_PASS: ${{ secrets.KEYSTORE_PASS }}
           FIRMA_ALIAS: ${{ secrets.KEYSTORE_ALIAS || 'mundocubos' }}
           VERSION_NAME: ${{ inputs.version || '1.0-hermes' }}
         run: |
-          cd final/android
-          bash ./build.sh "$GITHUB_WORKSPACE/HermesLocal.apk"
+          set +e
+          OUT="$GITHUB_WORKSPACE/compilacion.txt"
+          {
+            echo "== antes de compilar $(date -u +%Y-%m-%dT%H:%M:%SZ) =="
+            echo "pwd: $(pwd)"
+            echo "paso de la llave: ${{ steps.llave.outcome }}"
+            echo "java: $(command -v java || echo NO ESTÁ)"
+            echo "unzip: $(command -v unzip || echo NO ESTÁ)"
+            echo "curl: $(command -v curl || echo NO ESTÁ)"
+            echo "zip: $(command -v zip || echo NO ESTÁ)"
+            echo "keystore: ${FIRMA:-<vacío>} existe=$([ -f "${FIRMA:-/nada}" ] && echo si || echo NO)"
+            echo "contraseña del keystore configurada: $([ -n "${FIRMA_PASS:-}" ] && echo si || echo NO)"
+            echo "alias: ${FIRMA_ALIAS:-<vacío>}"
+            df -h .
+            cd final/android || exit 1
+            ls -l
+            ls -l assets libs 2>&1 | head -20
+          } > "$OUT" 2>&1
+          bash ./build.sh "$GITHUB_WORKSPACE/HermesLocal.apk" >> "$OUT" 2>&1
+          COD=$?
+          echo "exit=$COD" >> "$OUT"
+          # nunca dejar la contraseña del keystore en un archivo del repo
+          sed -i -E 's/(pass:)[^ "]*/\1OCULTA/g' "$OUT"
+          tail -50 "$OUT"
+          exit $COD
 
       - name: "Tamaño: apuntarlo en el log (no corta la compilación)"
-        if: steps.prueba.outcome == 'success'
+        if: steps.compilar.outcome == 'success'
         run: |
           ls -l HermesLocal.apk
           APK=$(stat -c%s HermesLocal.apk)
@@ -212,7 +200,7 @@ jobs:
           sha256sum HermesLocal.apk | tee SHA256.txt
 
       - name: Armar el texto del release con la respuesta de Hermes
-        if: steps.prueba.outcome == 'success'
+        if: steps.compilar.outcome == 'success'
         run: |
           {
             echo "App Android con Hermes corriendo dentro de un Linux (QEMU) en el propio"
@@ -240,7 +228,8 @@ jobs:
           cat RELEASE.md
 
       - name: Publicar como release
-        if: steps.prueba.outcome == 'success'
+        id: publicar
+        if: steps.compilar.outcome == 'success'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.version || github.ref_name }}
@@ -250,9 +239,74 @@ jobs:
             HermesLocal.apk
             SHA256.txt
 
-      - name: Cortar si la prueba no pasó
-        if: steps.prueba.outcome != 'success'
+      - name: Guardar el diagnóstico en el repo
+        if: always()
         run: |
-          echo "La prueba de Hermes no pasó: no se publica nada."
+          set +e
+          if [ ! -s prueba-hermes.txt ]; then
+            {
+              echo "# Prueba de Hermes"
+              echo
+              echo "fecha: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              echo "resultado: FALLÓ antes de que el script escribiera su diagnóstico"
+              echo "resultado del paso de prueba: ${{ steps.prueba.outcome }}"
+              echo "resultado de la construcción del disco: ${{ steps.entorno.outcome }}"
+              echo "código de salida de la prueba: $(grep -o 'exit=[0-9]*' prueba-salida.txt 2>/dev/null | tail -1)"
+              echo
+              echo "## Últimas 120 líneas de la prueba"
+              tail -120 prueba-salida.txt 2>/dev/null || echo "(no hubo salida de la prueba)"
+              echo
+              echo "## Últimas 60 líneas de la construcción del disco"
+              tail -60 construccion.txt 2>/dev/null || echo "(no hubo construcción)"
+            } > prueba-hermes.txt
+          fi
+          {
+            echo
+            echo "## Compilación y firma"
+            echo "paso de la llave: ${{ steps.llave.outcome }}"
+            echo "paso de compilar: ${{ steps.compilar.outcome }}"
+            echo "paso de publicar: ${{ steps.publicar.outcome }}"
+            echo
+            tail -80 compilacion.txt 2>/dev/null || echo "(no hubo compilación)"
+            echo
+            tail -30 firma.txt 2>/dev/null || echo "(no hubo paso de llave)"
+          } >> prueba-hermes.txt
+          echo "----- prueba-hermes.txt -----"
+          head -80 prueba-hermes.txt
+          echo "-----------------------------"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f prueba-hermes.txt prueba-hermes-respuesta.txt prueba-hermes-agente.log \
+            prueba-hermes-version.txt prueba-salida.txt construccion.txt compilacion.txt \
+            firma.txt final/android/imagen-info.txt final/android/assets/arranque.conf 2>/dev/null
+          git commit -m "prueba de Hermes: $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "nada nuevo que guardar"
+          if git push origin HEAD:main; then
+            echo "diagnóstico guardado en main"
+          elif git push origin HEAD:master; then
+            echo "diagnóstico guardado en master"
+          elif git push -f origin HEAD:refs/heads/diagnostico-hermes; then
+            echo "diagnóstico guardado en la rama diagnostico-hermes"
+          else
+            echo "NO se pudo subir el diagnóstico al repo"
+          fi
+          git log --oneline -3
+
+      - name: Guardar también como artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prueba-hermes
+          path: |
+            prueba-hermes.txt
+            prueba-hermes-respuesta.txt
+            prueba-salida.txt
+            compilacion.txt
+            construccion.txt
+          if-no-files-found: warn
+
+      - name: Cortar si algo no pasó
+        if: steps.prueba.outcome != 'success' || steps.compilar.outcome != 'success'
+        run: |
+          echo "La prueba o la compilación no pasaron: no se publica nada."
           echo "El detalle quedó en prueba-hermes.txt, en la raíz del repo."
           exit 1
