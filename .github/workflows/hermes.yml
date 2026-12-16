@@ -98,14 +98,18 @@ jobs:
           curl -sSfL -o /tmp/modelo.gguf \
             "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf"
           echo "sha256 del modelo de prueba: $(sha256sum /tmp/modelo.gguf | cut -d' ' -f1)"
-          # Hermes exige que el modelo declare al menos 64.000 tokens de ventana,
-          # así que el servidor de la prueba se arranca con 65536 de verdad.
+          # Para preguntar "Di en una sola frase quién eres" no hace falta una ventana
+          # enorme: 8192 alcanza y no se come la memoria del runner. (Hermes solo
+          # necesita que la configuración DECLARE 64k; el servidor puede ser menor.)
           nohup /tmp/llama/build/bin/llama-server --model /tmp/modelo.gguf --host 0.0.0.0 \
-            --port 8765 --ctx-size 65536 --threads 4 > /tmp/modelo.log 2>&1 &
+            --port 8765 --ctx-size 8192 --threads 4 > /tmp/modelo.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -s -m 3 http://127.0.0.1:8765/v1/models >/dev/null 2>&1; then echo "modelo de prueba arriba"; break; fi
             sleep 2
           done
+          # Si el servidor del modelo no está, la prueba no tiene sentido: se corta aquí.
+          curl -sf -m 10 http://127.0.0.1:8765/v1/models >/dev/null \
+            || { echo "el servidor del modelo de prueba no responde"; tail -30 /tmp/modelo.log; exit 1; }
 
       # Se llama con "bash" a propósito: no depende del permiso de ejecución,
       # que es lo primero que se pierde al subir archivos a mano al repo.
@@ -236,10 +240,11 @@ jobs:
             echo "DENTRO del APK: 1.107.409.472 bytes, sha256 b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897."
             echo "Al abrir la app no se descarga nada: copia el modelo a su carpeta y arranca."
             echo
-            echo "El invitado corre con 1 GB de RAM y el modelo vive fuera de él, en el"
-            echo "proceso de la app. Mientras está cargado pide memoria: en un teléfono de"
-            echo "8 GB conviene cerrar otras apps antes de arrancar. También cabe el Qwen3"
-            echo "0.6B (396,7 MB), que se puede bajar aparte si el teléfono va justo."
+            echo "El invitado corre con 1,5 GB de RAM y el modelo vive fuera de él, en el"
+            echo "proceso de la app. La app pide 3.332 MB de memoria libre antes de arrancar"
+            echo "y, si no los hay, se detiene y lo dice con números en vez de quedarse muda."
+            echo "También cabe el Qwen3 0.6B (396,7 MB), que se puede bajar aparte si el"
+            echo "teléfono va justo."
             echo
             echo "## Prueba de esta compilación"
             echo
