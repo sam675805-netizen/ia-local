@@ -8,6 +8,8 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -21,7 +23,10 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.RandomAccessFile;
+import java.io.OutputStreamWriter;
+import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
+import java.net.URL;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,6 +62,9 @@ public class MainActivity extends Activity {
     private Process qemu;
     private Process modelo;
     private volatile boolean fin = false;
+    private EditText caja;
+    private TextView chat;
+    private CheckBox conHermes;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -93,12 +101,39 @@ public class MainActivity extends Activity {
             public void onClick(View v) { ui.post(new Runnable() { public void run() { registro.setText(bitacora.toString()); }}); }
         });
 
+        chat = new TextView(this);
+        chat.setPadding(24, 4, 24, 8);
+        chat.setTextSize(14);
+        chat.setTextIsSelectable(true);
+
+        conHermes = new CheckBox(this);
+        conHermes.setText("Hablar con Hermes (invitado)");
+        conHermes.setChecked(true);
+
+        caja = new EditText(this);
+        caja.setHint("Escribe y pulsa Enviar");
+        caja.setTextSize(15);
+
+        Button enviar = new Button(this);
+        enviar.setText("Enviar");
+        enviar.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { mandar(); }
+        });
+
+        LinearLayout fila = new LinearLayout(this);
+        fila.setOrientation(LinearLayout.HORIZONTAL);
+        fila.addView(caja, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        fila.addView(enviar);
+
         ScrollView sc = new ScrollView(this);
         sc.addView(registro);
 
         raiz.addView(estado);
         raiz.addView(respuesta);
         raiz.addView(progreso);
+        raiz.addView(chat);
+        raiz.addView(conHermes);
+        raiz.addView(fila);
         raiz.addView(sc, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         raiz.addView(b);
         setContentView(raiz);
@@ -305,6 +340,62 @@ public class MainActivity extends Activity {
             Thread.sleep(1500);
         }
         if (!fin) paso("5. Se acabó el tiempo de espera. Abajo está la consola.");
+    }
+
+    /** Manda la pregunta al invitado (Hermes) o al modelo directo, y muestra la respuesta. */
+    private void mandar() {
+        final String texto = caja.getText().toString().trim();
+        if (texto.length() == 0) return;
+        final boolean porHermes = conHermes.isChecked();
+        caja.setText("");
+        chat.setText(chat.getText() + "\nYo: " + texto + "\n");
+        new Thread(new Runnable() {
+            public void run() {
+                int puerto = porHermes ? 18642 : PUERTO_MODELO;
+                String quien = porHermes ? "Hermes" : "modelo";
+                long t0 = System.currentTimeMillis();
+                try {
+                    URL u = new URL("http://127.0.0.1:" + puerto + "/v1/chat/completions");
+                    HttpURLConnection c = (HttpURLConnection) u.openConnection();
+                    c.setRequestMethod("POST");
+                    c.setDoOutput(true);
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(600000);
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.setRequestProperty("Authorization", "Bearer local");
+                    String cuerpo = "{\"model\":\"local\",\"messages\":[{\"role\":\"user\",\"content\":\""
+                            + texto.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\"}]}";
+                    OutputStreamWriter w = new OutputStreamWriter(c.getOutputStream(), "UTF-8");
+                    w.write(cuerpo); w.flush(); w.close();
+                    int codigo = c.getResponseCode();
+                    InputStream in = codigo >= 400 ? c.getErrorStream() : c.getInputStream();
+                    BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
+                    StringBuilder sb = new StringBuilder(); String l;
+                    while ((l = r.readLine()) != null) sb.append(l).append('\n');
+                    r.close(); c.disconnect();
+                    long seg = (System.currentTimeMillis() - t0) / 1000;
+                    String cuerpoResp = sb.toString();
+                    String cont = cuerpoResp;
+                    try {
+                        org.json.JSONObject o = new org.json.JSONObject(cuerpoResp);
+                        cont = o.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+                    } catch (Exception e) {
+                        cont = "(" + codigo + ") " + cuerpoResp;
+                    }
+                    final String salida = cont.trim();
+                    ui.post(new Runnable() { public void run() {
+                        chat.setText(chat.getText() + (porHermes ? "Hermes" : "Modelo") + " (" + seg + " s): " + salida + "\n");
+                    }});
+                    log("respuesta de " + quien + " en " + seg + " s (" + codigo + ")");
+                } catch (Exception e) {
+                    final String err = String.valueOf(e);
+                    ui.post(new Runnable() { public void run() {
+                        chat.setText(chat.getText() + "No hubo respuesta de " + quien + ": " + err + "\n");
+                    }});
+                    log("fallo al hablar con " + quien + ": " + err);
+                }
+            }
+        }, "chat").start();
     }
 
     private static String entre(String s, String a, String b) {

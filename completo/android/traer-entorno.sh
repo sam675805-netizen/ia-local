@@ -61,8 +61,12 @@ export OPENAI_API_KEY=local
 SH
 cp rootfs/etc/profile.d/entorno.sh rootfs/root/entorno.sh
 echo "   rootfs: $(du -sh rootfs | cut -f1) instalados"
-truncate -s 700M base.img
+truncate -s 2600M base.img
 mke2fs -q -t ext4 -d rootfs -L raiz base.img
+if [ -n "$CON_HERMES" ]; then
+  echo "   metiendo Hermes dentro de la imagen (esto tarda)"
+  bash "$AQUI/hermes-install.sh" "$TRAB/base.img"
+fi
 gzip -9 -c base.img > "$AQUI/assets/vm/base.img.gz"
 echo "   disco comprimido: $(stat -c%s "$AQUI/assets/vm/base.img.gz") bytes"
 
