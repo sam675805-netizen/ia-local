@@ -10,6 +10,8 @@ Todo esto va al repo privado `ia-local`, respetando rutas:
 ```
 .github/workflows/hermes.yml            <- workflow nuevo
 final/android/MainActivity.java
+final/android/Nube.java
+final/android/PuenteNube.java
 final/android/AndroidManifest.xml
 final/android/strings.xml
 final/android/icono/ic_launcher.png
