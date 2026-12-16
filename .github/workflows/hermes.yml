@@ -2,7 +2,9 @@ name: APK Hermes
 
 # Quinto workflow, independiente de los otros cuatro:
 #   apk.yml, picoclaw.yml, entorno.yml, entorno-completo.yml, hermes.yml
-# Tags propios "hermes-*", asset propio "HermesLocal.apk".
+# Tags propios "hermes-*", asset propio "HermesLocal-<version>.apk" (el nombre
+# del release va en el archivo: es el enlace que se le manda a Sam y el que
+# apunta manifiesto-hermes.json).
 #
 # Publica SOLO si Hermes contesta una frase de verdad.
 # Todo lo que sirve para diagnosticar se escribe en archivos de texto del repo
@@ -206,7 +208,7 @@ jobs:
           FIRMA: ${{ runner.temp }}/firma.jks
           FIRMA_PASS: ${{ secrets.KEYSTORE_PASS }}
           FIRMA_ALIAS: ${{ secrets.KEYSTORE_ALIAS || 'mundocubos' }}
-          VERSION_NAME: ${{ inputs.version || '1.0-hermes' }}
+          VERSION_ETIQUETA: ${{ inputs.version || github.ref_name }}
         run: |
           set +e
           OUT="$GITHUB_WORKSPACE/compilacion.txt"
@@ -226,7 +228,16 @@ jobs:
             ls -l
             ls -l assets libs 2>&1 | head -20
           } > "$OUT" 2>&1
-          bash ./build.sh "$GITHUB_WORKSPACE/HermesLocal.apk" >> "$OUT" 2>&1
+          # El versionCode TIENE que subir en cada release: es lo que la app
+          # compara para saber si hay version nueva y lo que Android exige para
+          # instalar encima. Se toma el numero del nombre del release
+          # (hermes-13 -> 13); si no hay numero, el numero de corrida, que
+          # siempre crece.
+          NUM=$(echo "${VERSION_ETIQUETA}" | grep -o '[0-9][0-9]*$' || true)
+          if [ -z "$NUM" ]; then NUM="${{ github.run_number }}"; fi
+          echo "versionCode: $NUM | versionName: ${VERSION_ETIQUETA}" >> "$OUT"
+          VERSION_CODE="$NUM" VERSION_NAME="${VERSION_ETIQUETA}" \
+            bash ./build.sh "$GITHUB_WORKSPACE/HermesLocal.apk" >> "$OUT" 2>&1
           COD=$?
           echo "exit=$COD" >> "$OUT"
           # nunca dejar la contraseña del keystore en un archivo del repo
@@ -256,6 +267,8 @@ jobs:
 
       - name: "Tamaño: apuntarlo en el log (no corta la compilación)"
         if: steps.compilar.outcome == 'success'
+        env:
+          VERSION_ETIQUETA: ${{ inputs.version || github.ref_name }}
         run: |
           ls -l HermesLocal.apk
           APK=$(stat -c%s HermesLocal.apk)
@@ -267,7 +280,11 @@ jobs:
           echo "modelo 0.6B: 396705472 bytes | modelo 1.7B: 1107409472 bytes"
           echo "total con el 0.6B: $(( (APK + LIBS + DISCO + 396705472) / 1048576 )) MB"
           echo "total con el 1.7B: $(( (APK + LIBS + DISCO + 1107409472) / 1048576 )) MB"
-          sha256sum HermesLocal.apk | tee SHA256.txt
+          # El asset lleva la version en el nombre: es el enlace que se le manda
+          # a Sam y el que apunta el manifiesto. Nunca la pagina del release.
+          cp -f HermesLocal.apk "HermesLocal-${VERSION_ETIQUETA}.apk"
+          ls -l "HermesLocal-${VERSION_ETIQUETA}.apk"
+          sha256sum "HermesLocal-${VERSION_ETIQUETA}.apk" | tee SHA256.txt
 
       - name: Armar el texto del release con la respuesta de Hermes
         if: steps.compilar.outcome == 'success' && steps.verificar.outcome == 'success'
@@ -311,7 +328,7 @@ jobs:
           name: "Hermes Local — ${{ inputs.version || github.ref_name }}"
           body_path: RELEASE.md
           files: |
-            HermesLocal.apk
+            HermesLocal-${{ inputs.version || github.ref_name }}.apk
             SHA256.txt
 
       - name: Guardar el diagnóstico en el repo
