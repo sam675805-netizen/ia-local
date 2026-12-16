@@ -44,8 +44,8 @@ bajar "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort-wasm-simd-th
       b69c8812bf2d8356dd248fef0abb35e22d1f05f9c593ca34d4b942f35ea93592
 
 echo "3/6 modelos (1,4 GB + 570 MB; no se versionan)"
-for M in Qwen3-1.7B:1426069098:fb85b44defdf43ace50c7a4937127e889b9f8a0483eb87a6c4151a815c5da3b5 \
-         Qwen3-0.6B:569789750:9e33a5911974174761d0dfdcc0bec975d9c45af0eae5e9eb647b8ba9442a8f91; do
+MODELOS="${MODELOS:-Qwen3-1.7B:1426069098:fb85b44defdf43ace50c7a4937127e889b9f8a0483eb87a6c4151a815c5da3b5 Qwen3-0.6B:569789750:9e33a5911974174761d0dfdcc0bec975d9c45af0eae5e9eb647b8ba9442a8f91}"
+for M in $MODELOS; do
   NOM=${M%%:*}; RESTO=${M#*:}; TAM=${RESTO%%:*}; SHA=${RESTO##*:}
   mkdir -p "proj/assets/models/$NOM/onnx"
   for f in config.json tokenizer.json tokenizer_config.json generation_config.json; do
@@ -60,6 +60,9 @@ done
 echo "4/6 pagina y codigo"
 mkdir -p proj/java/com/mundocubos/ia proj/res/values proj/res/mipmap-xxxhdpi
 cp "$SITIO/index.html" "$SITIO/app.js" "$SITIO/trabajador.js" proj/assets/
+if [ -n "${MODELO:-}" ]; then
+  python3 "$AQUI/un-modelo.py" "$MODELO" proj/assets
+fi
 cp "$AQUI/MainActivity.java" "$AQUI/ProveedorArchivos.java" proj/java/com/mundocubos/ia/
 cp "$AQUI/AndroidManifest.xml" proj/
 cp "$AQUI/strings.xml" proj/res/values/
