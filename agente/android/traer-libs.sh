@@ -40,11 +40,11 @@ cp x_libcxx/$U/lib/libc++_shared.so "$AQUI/libs/"
 cp x_spawn/$U/lib/libandroid-spawn.so "$AQUI/libs/"
 chmod +x "$AQUI/libs"/*.so
 
-echo "3/4 modelo: Qwen3 0.6B, Q4_K_M (396.705.472 bytes)"
+echo "3/4 modelo: Qwen3 1.7B, Q4_K_M (1.107.409.472 bytes)"
 curl -sSfL --retry 3 -o gguf \
-  "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf"
-comprobar gguf ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a
-mv gguf "$AQUI/modelo/qwen3-0.6b-q4_k_m.gguf"
+  "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf"
+comprobar gguf b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897
+mv gguf "$AQUI/modelo/qwen3-1.7b.gguf"
 
 echo "4/4 comprobar que no falte ninguna librería"
 python3 - "$AQUI/libs" <<'PY'

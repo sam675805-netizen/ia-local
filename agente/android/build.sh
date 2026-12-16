@@ -8,7 +8,7 @@ set -e
 SALIDA="${1:-MundoCubosAgente.apk}"
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 LIBS="${LIBS:-$AQUI/libs}"
-MODELO="${MODELO:-$AQUI/modelo/qwen3-0.6b-q4_k_m.gguf}"
+MODELO="${MODELO:-$AQUI/modelo/qwen3-1.7b.gguf}"
 TRAB=$(mktemp -d); cd "$TRAB"
 
 echo "1/5 herramientas"
@@ -25,9 +25,9 @@ cp "$AQUI/AndroidManifest.xml" proj/
 cp "$AQUI/strings.xml" proj/res/values/
 [ -f "$AQUI/icono/ic_launcher.png" ] && cp "$AQUI/icono/ic_launcher.png" proj/res/mipmap-xxxhdpi/
 cp "$LIBS"/*.so proj/lib/arm64-v8a/
-cp "$MODELO" proj/assets/modelo/qwen3-0.6b-q4_k_m.gguf
+cp "$MODELO" proj/assets/modelo/qwen3-1.7b.gguf
 ls -l proj/lib/arm64-v8a/ | tail -3
-echo "   modelo: $(stat -c%s proj/assets/modelo/qwen3-0.6b-q4_k_m.gguf) bytes"
+echo "   modelo: $(stat -c%s proj/assets/modelo/qwen3-1.7b.gguf) bytes"
 
 echo "3/5 enlazar (gguf sin comprimir: se copia rápido la primera vez)"
 mkdir -p gen clases dex
