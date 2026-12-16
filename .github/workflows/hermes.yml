@@ -234,6 +234,20 @@ jobs:
           tail -50 "$OUT"
           exit $COD
 
+      - name: Verificar que el APK puede arrancar el invitado
+        id: verificar
+        continue-on-error: true
+        run: |
+          set +e
+          {
+            echo "== verificacion del APK =="
+            bash final/android/verificar-apk.sh "$GITHUB_WORKSPACE/HermesLocal.apk"
+          } > verificacion.txt 2>&1
+          COD=$?
+          echo "exit=$COD" >> verificacion.txt
+          cat verificacion.txt
+          exit $COD
+
       - name: "Tamaño: apuntarlo en el log (no corta la compilación)"
         if: steps.compilar.outcome == 'success'
         run: |
@@ -250,7 +264,7 @@ jobs:
           sha256sum HermesLocal.apk | tee SHA256.txt
 
       - name: Armar el texto del release con la respuesta de Hermes
-        if: steps.compilar.outcome == 'success'
+        if: steps.compilar.outcome == 'success' && steps.verificar.outcome == 'success'
         run: |
           {
             echo "App Android con Hermes corriendo dentro de un Linux (QEMU) en el propio"
@@ -284,7 +298,7 @@ jobs:
 
       - name: Publicar como release
         id: publicar
-        if: steps.compilar.outcome == 'success'
+        if: steps.compilar.outcome == 'success' && steps.verificar.outcome == 'success'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.version || github.ref_name }}
@@ -327,9 +341,13 @@ jobs:
             echo "paso de la llave: ${{ steps.llave.outcome }}"
             echo "paso del entorno: ${{ steps.entorno.outcome }}"
             echo "paso de compilar: ${{ steps.compilar.outcome }}"
+            echo "paso de verificar el APK: ${{ steps.verificar.outcome }}"
             echo "paso de publicar: ${{ steps.publicar.outcome }}"
             echo
             tail -80 compilacion.txt 2>/dev/null || echo "(no hubo compilación)"
+            echo
+            echo "## Verificación del APK (librerías que pide el invitado)"
+            tail -60 verificacion.txt 2>/dev/null || echo "(no se llegó a verificar)"
             echo
             tail -30 firma.txt 2>/dev/null || echo "(no hubo paso de llave)"
           } > "$DIAG"
@@ -345,7 +363,7 @@ jobs:
           # si el archivo existe.
           for f in prueba-hermes.txt "$DIAG" prueba-hermes-respuesta.txt prueba-hermes-agente.log \
                    prueba-hermes-version.txt prueba-salida.txt construccion.txt compilacion.txt \
-                   firma.txt final/android/imagen-info.txt final/android/assets/arranque.conf \
+                   firma.txt verificacion.txt final/android/imagen-info.txt final/android/assets/arranque.conf \
                    prueba-hermes-modelo-host.txt prueba-hermes-modelo-host.log \
                    prueba-hermes-modelo-invitado.txt prueba-hermes-control-api.log; do
             [ -e "$f" ] && git add -f "$f"
@@ -386,8 +404,9 @@ jobs:
           if-no-files-found: warn
 
       - name: Cortar si algo no pasó
-        if: steps.prueba.outcome != 'success' || steps.entorno.outcome != 'success' || steps.compilar.outcome != 'success'
+        if: steps.prueba.outcome != 'success' || steps.entorno.outcome != 'success' || steps.compilar.outcome != 'success' || steps.verificar.outcome != 'success'
         run: |
           echo "La prueba o la compilación no pasaron: no se publica nada."
           echo "El detalle quedó en prueba-hermes.txt, en la raíz del repo."
           exit 1
+
