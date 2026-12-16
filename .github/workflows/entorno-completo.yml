@@ -38,11 +38,17 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Herramientas del sistema (mke2fs para el disco del invitado)
+      - name: QEMU de usuario (para ejecutar arm64 dentro del disco)
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Herramientas del sistema
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq e2fsprogs cpio
+          sudo apt-get install -y -qq e2fsprogs cpio qemu-user-static
           mke2fs -V | head -1
+          ls -l /usr/bin/qemu-aarch64-static
 
       - name: Llave de firma
         env:
@@ -54,11 +60,42 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/firma.jks"
           ls -l "$RUNNER_TEMP/firma.jks"
 
-      - name: Traer QEMU, Alpine y armar el disco (con la prueba dentro)
+      - name: Modelo de prueba en el runner (llama.cpp nativo + Qwen3 0.6B)
+        run: |
+          sudo apt-get install -y -qq cmake build-essential
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama
+          cmake -S /tmp/llama -B /tmp/llama/build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF >/dev/null
+          cmake --build /tmp/llama/build -j"$(nproc)" --target llama-server >/dev/null
+          curl -sSfL -o /tmp/modelo.gguf \
+            "https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf"
+          echo "sha256 del modelo de prueba: $(sha256sum /tmp/modelo.gguf | cut -d' ' -f1)"
+          nohup /tmp/llama/build/bin/llama-server --model /tmp/modelo.gguf \
+            --host 127.0.0.1 --port 8765 --ctx-size 2048 -t 4 > /tmp/modelo.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -s http://127.0.0.1:8765/v1/models >/dev/null 2>&1; then echo "modelo de prueba arriba"; break; fi
+            sleep 2
+          done
+          curl -s http://127.0.0.1:8765/v1/models | head -c 200
+
+      - name: Traer QEMU, Alpine, armar el disco y meter Hermes dentro
+        env:
+          CON_HERMES: "1"
+          QEMU_AARCH64: /usr/bin/qemu-aarch64-static
+          BASE_MODELO: http://127.0.0.1:8765/v1
         run: |
           cd completo/android
-          chmod +x traer-entorno.sh
-          ./traer-entorno.sh
+          chmod +x traer-entorno.sh hermes-install.sh
+          sudo -E ./traer-entorno.sh
+
+      - name: Guardar la salida de la prueba de Hermes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prueba-hermes
+          path: |
+            prueba-hermes.txt
+            completo/hermes-ayuda.txt
+          if-no-files-found: warn
 
       - name: Traer llama.cpp y el modelo Qwen3 1.7B
         run: |
@@ -83,7 +120,8 @@ jobs:
           sha256sum EntornoLinuxCompleto.apk | tee SHA256.txt
           df -h /
 
-      - name: Publicar como release
+      - name: Publicar como release (solo con tag)
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.version || github.ref_name }}
