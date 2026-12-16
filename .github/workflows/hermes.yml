@@ -37,6 +37,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # El checkout trae el prueba-hermes.txt de la corrida anterior: si no se
+      # borra, el archivo de esta corrida se le pega al final y quedan dos
+      # corridas mezcladas (una prueba buena vieja arriba y esta abajo).
+      - name: Borrar el diagnóstico de corridas anteriores
+        run: |
+          rm -f prueba-hermes.txt prueba-hermes-respuesta.txt prueba-hermes-agente.log \
+                prueba-hermes-version.txt prueba-salida.txt construccion.txt compilacion.txt \
+                firma.txt final/android/imagen-info.txt final/android/assets/arranque.conf
+          if ls prueba-hermes.txt >/dev/null 2>&1; then
+            echo "quedó un prueba-hermes.txt viejo: revisar"
+          else
+            echo "diagnóstico viejo borrado: el de esta corrida empieza limpio"
+          fi
+
       - name: Espacio libre al empezar
         run: df -h /
 
@@ -251,10 +265,18 @@ jobs:
         if: always()
         run: |
           set +e
-          if [ ! -s prueba-hermes.txt ]; then
-            {
-              echo "# Prueba de Hermes"
-              echo
+          # Un archivo por corrida: el nombre lleva el número de corrida y el
+          # contenido es solo de esta corrida (el viejo se borró tras el checkout).
+          DIAG="prueba-hermes-${{ github.run_number }}.txt"
+          {
+            echo "# Prueba de Hermes — corrida #${{ github.run_number }}"
+            echo
+            echo "commit: ${{ github.sha }} · release pedido: ${{ inputs.version || github.ref_name }}"
+            echo "guardado: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo
+            if [ -s prueba-hermes.txt ]; then
+              cat prueba-hermes.txt
+            else
               echo "fecha: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
               echo "resultado: FALLÓ antes de que el script escribiera su diagnóstico"
               echo "resultado del paso de prueba: ${{ steps.prueba.outcome }}"
@@ -266,9 +288,7 @@ jobs:
               echo
               echo "## Últimas 60 líneas de la construcción del disco"
               tail -60 construccion.txt 2>/dev/null || echo "(no hubo construcción)"
-            } > prueba-hermes.txt
-          fi
-          {
+            fi
             echo
             echo "## Compilación y firma"
             echo "paso de la llave: ${{ steps.llave.outcome }}"
@@ -279,13 +299,14 @@ jobs:
             tail -80 compilacion.txt 2>/dev/null || echo "(no hubo compilación)"
             echo
             tail -30 firma.txt 2>/dev/null || echo "(no hubo paso de llave)"
-          } >> prueba-hermes.txt
-          echo "----- prueba-hermes.txt -----"
-          head -80 prueba-hermes.txt
+          } > "$DIAG"
+          cp "$DIAG" prueba-hermes.txt
+          echo "----- $DIAG -----"
+          head -80 "$DIAG"
           echo "-----------------------------"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f prueba-hermes.txt prueba-hermes-respuesta.txt prueba-hermes-agente.log \
+          git add -f prueba-hermes.txt "$DIAG" prueba-hermes-respuesta.txt prueba-hermes-agente.log \
             prueba-hermes-version.txt prueba-salida.txt construccion.txt compilacion.txt \
             firma.txt final/android/imagen-info.txt final/android/assets/arranque.conf 2>/dev/null
           git commit -m "prueba de Hermes: $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "nada nuevo que guardar"
