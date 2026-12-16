@@ -2,7 +2,7 @@ name: APK Hermes
 
 # Quinto workflow, independiente de los otros cuatro:
 #   apk.yml, picoclaw.yml, entorno.yml, entorno-completo.yml, hermes.yml
-# Tags propios "hermes-*", asset propio "MundoCubosHermes.apk".
+# Tags propios "hermes-*", asset propio "HermesLocal.apk".
 # Publica SOLO si la prueba de Hermes contesta una frase de verdad.
 
 on:
@@ -120,12 +120,12 @@ jobs:
         run: |
           cd final/android
           chmod +x build.sh
-          ./build.sh "$GITHUB_WORKSPACE/MundoCubosHermes.apk"
+          ./build.sh "$GITHUB_WORKSPACE/HermesLocal.apk"
 
       - name: "Tamaño: apuntarlo en el log (no corta la compilación)"
         run: |
-          ls -l MundoCubosHermes.apk
-          APK=$(stat -c%s MundoCubosHermes.apk)
+          ls -l HermesLocal.apk
+          APK=$(stat -c%s HermesLocal.apk)
           DISCO=$(stat -c%s final/android/assets/base.qcow2)
           LIBS=$(du -sb final/android/libs | cut -f1)
           echo "APK: $APK bytes ($((APK/1048576)) MB)"
@@ -135,7 +135,7 @@ jobs:
           echo "total con el 0.6B: $(( (APK + LIBS + DISCO + 396705472) / 1048576 )) MB"
           echo "total con el 1.7B: $(( (APK + LIBS + DISCO + 1107409472) / 1048576 )) MB"
           echo "El telefono tiene ~23 GB libres: sobra espacio para cualquiera de los dos."
-          sha256sum MundoCubosHermes.apk | tee SHA256.txt
+          sha256sum HermesLocal.apk | tee SHA256.txt
           df -h /
 
       - name: Armar el texto del release con la respuesta de Hermes
@@ -172,5 +172,5 @@ jobs:
           name: "Hermes en el teléfono — ${{ inputs.version || github.ref_name }}"
           body_path: RELEASE.md
           files: |
-            MundoCubosHermes.apk
+            HermesLocal.apk
             SHA256.txt
