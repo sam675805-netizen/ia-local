@@ -14,7 +14,7 @@ on:
         required: false
         default: "entorno-1"
   push:
-    tags: ["entorno-*"]
+    tags: ["entorno-[0-9]*"]
 
 permissions:
   contents: write
