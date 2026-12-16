@@ -1,4 +1,4 @@
-== imagen-info 2026-12-16T12:31:01Z ==
+== imagen-info 2026-12-16T13:15:27Z ==
 --- qemu-img info del base.qcow2 ---
 image: /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2
 file format: qcow2
@@ -20,19 +20,19 @@ Child node '/file':
 --- tamaño del archivo ---
 /home/runner/work/ia-local/ia-local/final/android/assets/base.qcow2 178257920 bytes
 --- tabla de particiones (sfdisk -d) ---
-sfdisk: /tmp/tmp.BfzWQqFwi8/hermes-android/.image-build/base.raw: does not contain a recognized partition table
+sfdisk: /tmp/tmp.55ceU9oddc/hermes-android/.image-build/base.raw: does not contain a recognized partition table
 --- fdisk -l ---
-Disk /tmp/tmp.BfzWQqFwi8/hermes-android/.image-build/base.raw: 6 GiB, 6442450944 bytes, 12582912 sectors
+Disk /tmp/tmp.55ceU9oddc/hermes-android/.image-build/base.raw: 6 GiB, 6442450944 bytes, 12582912 sectors
 Units: sectors of 1 * 512 = 512 bytes
 Sector size (logical/physical): 512 bytes / 512 bytes
 I/O size (minimum/optimal): 512 bytes / 512 bytes
 --- tipo de sistema de archivos (blkid -p) ---
-/tmp/tmp.BfzWQqFwi8/hermes-android/.image-build/base.raw: LABEL="hermes-root" UUID="7ce2f2cd-2e54-4d37-a19c-6d86d19419c1" VERSION="1.0" FSBLOCKSIZE="4096" BLOCK_SIZE="4096" FSLASTBLOCK="1572864" FSSIZE="6442450944" TYPE="ext4" USAGE="filesystem"
+/tmp/tmp.55ceU9oddc/hermes-android/.image-build/base.raw: LABEL="hermes-root" UUID="a6363bc7-609c-4215-a54f-a5ba95a02bb5" VERSION="1.0" FSBLOCKSIZE="4096" BLOCK_SIZE="4096" FSLASTBLOCK="1572864" FSSIZE="6442450944" TYPE="ext4" USAGE="filesystem"
 --- cabecera ext4 (dumpe2fs -h) ---
 dumpe2fs 1.47.2 (1-Jan-2025)
 Filesystem volume name:   hermes-root
 Last mounted on:          <not available>
-Filesystem UUID:          7ce2f2cd-2e54-4d37-a19c-6d86d19419c1
+Filesystem UUID:          a6363bc7-609c-4215-a54f-a5ba95a02bb5
 Filesystem magic number:  0xEF53
 Filesystem revision #:    1 (dynamic)
 Filesystem features:      has_journal ext_attr resize_inode dir_index orphan_file filetype extent 64bit flex_bg metadata_csum_seed sparse_super large_file huge_file dir_nlink extra_isize metadata_csum
@@ -57,7 +57,7 @@ Fragments per group:      32768
 Inodes per group:         8192
 Inode blocks per group:   512
 Flex block group size:    16
-Filesystem created:       Wed Dec 16 12:30:34 2026
+Filesystem created:       Wed Dec 16 13:15:05 2026
 Last mount time:          n/a
---- etiqueta y tamaño en bytes del raw ---
-/tmp/tmp.BfzWQqFwi8/hermes-android/.image-build/base.raw 6442450944 bytes
+--- tamaño del raw ---
+/tmp/tmp.55ceU9oddc/hermes-android/.image-build/base.raw 6442450944 bytes
