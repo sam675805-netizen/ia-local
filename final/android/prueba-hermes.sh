@@ -267,11 +267,14 @@ echo "piso de contexto dentro del invitado: $(head -c 400 "$SALIDA/prueba-hermes
 echo "== apuntando Hermes al modelo del teléfono =="
 curl -s -m 200 -X POST "http://127.0.0.1:$CTRL/agent/config" -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d "{\"settings\":{\"model.provider\":\"custom\",\"model.base_url\":\"$MODELO_URL\",\"model.default\":\"local\",\"model.api_key\":\"local\",\"model.context_length\":\"8192\"}}" | head -c 400; echo
+  -d "{\"settings\":{\"model.provider\":\"custom\",\"model.base_url\":\"$MODELO_URL\",\"model.default\":\"local\",\"model.api_key\":\"local\",\"model.context_length\":\"16384\"}}" | head -c 400; echo
 # La ventana que se le declara al agente tiene que ser EXACTAMENTE la que abrió el
 # servidor. Antes decía 65536 y el servidor tenía 8192: Hermes contestaba
 # "Context length exceeded (36 tokens)" con un prompt de 20 tokens (corrida 14).
-# Aquí el servidor de prueba se arranca con --ctx-size 8192, así que se declara 8192.
+# Aquí el servidor de prueba se arranca con --ctx-size 16384, así que se declara 16384.
+# 16.384 y no 32.768 a propósito: la prueba tiene que probar el caso apretado. Hermes
+# manda ~9.900 tokens por petición (casi todo su prompt y sus herramientas), así que
+# 8.192 no alcanza nunca y 16.384 deja margen sin volverse holgado.
 
 FASE="agente"
 echo "== arrancando el agente =="
