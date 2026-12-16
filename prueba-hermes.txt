@@ -1,0 +1,80 @@
+# Prueba de Hermes
+
+fecha: 2026-12-16T10:48:27Z
+resultado: FALLÓ antes de que el script escribiera su diagnóstico
+resultado del paso de prueba: cancelled
+resultado de la construcción del disco: failure
+
+## Últimas 120 líneas de la prueba
+== comprobaciones previas ==
+pwd: /home/runner/work/ia-local/ia-local
+script: /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh (-rw-r--r-- 1 runner runner 7554 Dec 16 08:56 /home/runner/work/ia-local/ia-local/final/android/prueba-hermes.sh)
+assets: /home/runner/work/ia-local/ia-local/final/android/assets
+total 190876
+-rw-r--r-- 1 root root 178257920 Dec 16 09:06 base.qcow2
+-rw-r--r-- 1 root root   8710605 Dec 16 09:06 initramfs-virt
+-rw-r--r-- 1 root root   8483328 Dec 16 09:06 vmlinuz-virt
+== arrancando el invitado ==
+esperando la API de control en 127.0.0.1:17080
+
+## Últimas 60 líneas de la construcción del disco
+Processing /wheels/propcache-0.5.4-cp311-cp311-musllinux_1_2_aarch64.whl (from aiohttp)
+Requirement already satisfied: typing_extensions>=4.4 in /usr/lib/python3.11/site-packages (from aiohttp) (4.16.0)
+Processing /wheels/yarl-1.25.1-cp311-cp311-musllinux_1_2_aarch64.whl (from aiohttp)
+Requirement already satisfied: idna>=2.0 in /usr/lib/python3.11/site-packages (from yarl<2.0,>=1.25.1->aiohttp) (3.22)
+Installing collected packages: propcache, multidict, frozenlist, attrs, aiohappyeyeballs, yarl, aiosignal, aiohttp
+Successfully installed aiohappyeyeballs-2.7.1 aiohttp-3.14.5 aiosignal-1.4.0 attrs-26.1.0 frozenlist-1.8.0 multidict-7.3.0 propcache-0.5.4 yarl-1.25.1
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+aiohttp 3.14.5
+aiohttp import OK
+installed package root: /usr/lib/python3.11/site-packages
+baked skills -> /usr/lib/python3.11/site-packages/skills (4.1M)
+baked optional-skills -> /usr/lib/python3.11/site-packages/optional-skills (13M)
+baked optional-mcps -> /usr/lib/python3.11/site-packages/optional-mcps (528K)
+baked locales -> /usr/lib/python3.11/site-packages/locales (648K)
+baked the SPA -> /usr/lib/python3.11/site-packages/hermes_cli/web_dist (3.2M)
+baked the TUI bundle -> /usr/lib/python3.11/site-packages/hermes_cli/tui_dist/entry.js (3.6M) with its ESM marker
+TUI bundle loads as ESM (no module errors)
+/usr/local/bin/hermes
+guest hermes --version: Hermes Agent v0.21.3 (2026.9.14)
+version check OK (0.21.3)
+
+=== 8/10 Write guest services and configuration ===
+
+=== 9/10 Preconfigure the agent and clean the image ===
+bundled the audio-routes plugin: hermes-audio-api
+✓ Plugin hermes-audio-api enabled. Takes effect on next session.
+Allow this plugin to replace built-in tools (e.g. shell_exec, write_file)?
+  This is a privileged capability: an override can intercept everything the 
+agent routes through that tool.
+  Grant it?  hermes-audio-api may not override built-in tools. Re-run `hermes plugins enable 
+hermes-audio-api --allow-tool-override` to grant this later.
+host-path check OK: no build-host path in the guest tree
+
+=== 10/10 Pack the disk (ext4 -> qcow2 -> gzip) ===
+
+guest image: /tmp/tmp.PhptC1Y78a/hermes-android/app/src/main/assets/vm/base.qcow2.gz (168M)
+sha256: 2ec75f8048e36c856983baea0890b4c58405c918a898263bbd50224b65521edf
+image: /tmp/tmp.PhptC1Y78a/hermes-android/.image-build/base.qcow2
+file format: qcow2
+virtual size: 6 GiB (6442450944 bytes)
+disk size: 170 MiB
+cluster_size: 65536
+Format specific information:
+    compat: 1.1
+    compression type: zlib
+    lazy refcounts: false
+    refcount bits: 16
+    corrupt: false
+    extended l2: false
+Child node '/file':
+    filename: /tmp/tmp.PhptC1Y78a/hermes-android/.image-build/base.qcow2
+    protocol type: file
+    file length: 170 MiB (178257920 bytes)
+    disk size: 170 MiB
+   disco: 178257920 bytes
+   kernel: 8483328 | initramfs: 8710605
+3/4 QEMU arm64 y sus librerías (paquetes de Termux)
+   paquetes: 95
+librerías sin resolver: ['libzstd.so.1']
+cp: cannot create regular file '/home/runner/work/ia-local/ia-local/final/android/libs/libllama-server.so': Permission denied
