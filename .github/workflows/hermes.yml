@@ -242,6 +242,12 @@ jobs:
           {
             echo "== verificacion del APK =="
             bash final/android/verificar-apk.sh "$GITHUB_WORKSPACE/HermesLocal.apk"
+            echo
+            echo "== proveedor del informe dentro del APK (manifiesto) =="
+            unzip -p "$GITHUB_WORKSPACE/HermesLocal.apk" AndroidManifest.xml 2>/dev/null | strings | grep -i -E 'informe|provider' | head -10 || echo "NO aparece nada de informe en el manifiesto"
+            echo
+            echo "== clase del proveedor dentro del dex =="
+            unzip -p "$GITHUB_WORKSPACE/HermesLocal.apk" classes.dex 2>/dev/null | strings | grep -i 'InformeProvider' | head -5 || echo "NO aparece InformeProvider en el dex"
           } > verificacion.txt 2>&1
           COD=$?
           echo "exit=$COD" >> verificacion.txt
