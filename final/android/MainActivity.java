@@ -390,7 +390,14 @@ public class MainActivity extends Activity {
         }
         String p = Nube.porId(Nube.proveedor(this)).nombre;
         String m = Nube.modelo(this);
-        String clave = Nube.hayClave(this) ? "con tu clave guardada" : "SIN clave guardada";
+        String clave;
+        if (!Nube.hayClave(this)) {
+            clave = "SIN clave guardada";
+        } else if (Nube.clave(this) == null) {
+            clave = "con una clave guardada que este telefono ya no puede leer";
+        } else {
+            clave = "con tu clave guardada";
+        }
         return "Ahora contesta la nube: " + p + (m.length() > 0 ? " · " + m : "") + ", " + clave
              + ". Si la nube falla, contesta el modelo local.";
     }
@@ -475,7 +482,13 @@ public class MainActivity extends Activity {
         caja.addView(filaClave);
 
         final Runnable pintarClave = new Runnable() { public void run() {
-            if (Nube.hayClave(MainActivity.this)) {
+            // No basta con que haya algo guardado: hay que poder leerlo. Si la
+            // llave del sistema se perdio (app restaurada en otro telefono), la
+            // clave esta ahi pero no se puede descifrar, y decir "guardada y
+            // cifrada" con el campo bloqueado es mentirle a quien la ve.
+            boolean guardada = Nube.hayClave(MainActivity.this);
+            boolean legible = guardada && Nube.clave(MainActivity.this) != null;
+            if (legible) {
                 String f = Nube.fechaClave(MainActivity.this);
                 tClave.setText("Clave guardada y cifrada en el telefono"
                         + (f.length() > 0 ? " (" + f + ")" : "")
@@ -486,13 +499,14 @@ public class MainActivity extends Activity {
                 etClave.setEnabled(false);
                 cambiar.setEnabled(true);
                 borrar.setEnabled(true);
-            } else if (Nube.hayClave(MainActivity.this)) {
+            } else if (guardada) {
                 tClave.setText("Hay una clave guardada pero este telefono ya no puede leerla "
-                        + "(se restauro la app o se borro la llave del sistema). Escribe otra.");
+                        + "(se restauro la app o se borro la llave del sistema). "
+                        + "Escribe otra: Cambiar clave.");
                 etClave.setText("");
                 etClave.setHint("pega aqui tu clave");
                 etClave.setEnabled(true);
-                cambiar.setEnabled(false);
+                cambiar.setEnabled(true);
                 borrar.setEnabled(true);
             } else {
                 tClave.setText("Tu clave del proveedor. Se guarda cifrada en el telefono y "
@@ -598,6 +612,15 @@ public class MainActivity extends Activity {
             final String mod = etModelo.getText().toString().trim();
             String escrita = etClave.getText().toString().trim();
             final String clave = escrita.length() > 0 ? escrita : Nube.clave(MainActivity.this);
+            if (clave == null || clave.trim().length() == 0) {
+                resultado.setText(Nube.hayClave(MainActivity.this)
+                        ? "No se puede probar: la clave guardada no se puede leer en este "
+                          + "telefono (se restauro la app o se borro la llave del sistema). "
+                          + "Escribe la clave en el campo de arriba y vuelve a probar."
+                        : "No se puede probar: falta la clave. Pegala en el campo de la clave "
+                          + "y vuelve a probar.");
+                return;
+            }
             resultado.setText("Probando con el proveedor. Esto hace una llamada de verdad.");
             new Thread(new Runnable() { public void run() {
                 final Nube.Prueba p = Nube.probar(base, mod, clave);
